@@ -357,6 +357,10 @@ Gemini con «Solo respondo sobre el ERP de FUNCAPEX...». Además, se rechaza cu
 introduzca cifras ausentes del contexto verificado o terminología no permitida. Si algo falla, se
 usa el motor local sin interrumpir el servicio.
 
+Dentro de ese alcance, el asistente también puede ayudar a planear un proyecto nuevo a partir de
+los resultados: separa los datos verificados de la propuesta y deja «por definir» lo que todavía
+no está en el sistema.
+
 Para activarlo, agrega esto a `.env` (nunca al código ni al repositorio):
 
 ```bash

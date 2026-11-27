@@ -3170,8 +3170,8 @@
       state.chat.push({
         role: "bot",
         data: {
-          respuesta: "Hola. Soy el asistente de datos de FUNCAPEX. Conozco los 17 proyectos, la ficha de 22 campos, los vacíos, las discrepancias, los indicadores y las fuentes al 21-oct-2026.\nPregúntame por un proyecto, por su cobertura, por lo que falta o por cómo exportar el informe.",
-          sugerencias: ["¿Cuántos proyectos hay y cómo está la cobertura?", "¿Qué proyectos tienen menos datos?", "¿Qué falta en PRY-2019-001?", "¿Qué indicadores se pueden calcular?", "¿Cómo exporto el informe?"],
+          respuesta: "Hola. Soy el asistente de datos de FUNCAPEX. Conozco los 17 proyectos, la ficha de 22 campos, los vacíos, las discrepancias, los indicadores y las fuentes al 21-oct-2026.\nPregúntame por un proyecto, por su cobertura, por lo que falta, por cómo exportar el informe o pídeme que planee un proyecto nuevo a partir de los resultados.",
+          sugerencias: ["¿Cuántos proyectos hay y cómo está la cobertura?", "¿Qué proyectos tienen menos datos?", "¿Qué falta en PRY-2019-001?", "¿Ayúdame a planear un proyecto nuevo a partir de los resultados?", "¿Cómo exporto el informe?"],
         },
       });
     }

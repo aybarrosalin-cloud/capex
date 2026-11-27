@@ -200,6 +200,11 @@ export function contexto() {
 
 export const RESPUESTA_FUERA_DE_ERP = "Solo respondo sobre el ERP de FUNCAPEX. Pregunta por proyectos, ficha, fuentes, vacíos, discrepancias, indicadores o informes.";
 
+/** Planeación apoyada en resultados del ERP, no una consulta de datos existentes. */
+export function esPlaneacion(pregunta) {
+  return /planear|planificar|planeacion|planificacion|proponer|propuesta|disenar|nuevo proyecto|proyecto nuevo|armar un proyecto|crear un proyecto|como hacer un proyecto/.test(normalizar(pregunta));
+}
+
 const TERMINOS_ERP = [
   "erp", "funcapex", "capex", "proyecto", "proyectos", "ficha", "campo", "campos",
   "dato", "datos", "fuente", "fuentes", "vacio", "vacos", "vacia", "vacios",
@@ -440,9 +445,28 @@ export function preguntar(pregunta, user) {
       respuesta: [
         "Soy el asistente de datos de FUNCAPEX. Respondo con la información cargada al " + CORTE + ".",
         "Puedes preguntarme por un proyecto (por código o por nombre), por la cobertura de la ficha, por los vacíos y a quién preguntar, por discrepancias, indicadores, fuentes, financiadores, líneas o por los menores.",
-        "También puedo decirte cómo exportar el informe a Excel o PowerPoint.",
+        "También puedo decirte cómo exportar el informe a Excel o PowerPoint y ayudarte a planear un proyecto nuevo a partir de los resultados.",
       ].join("\n"),
-      sugerencias: ["¿Cuántos proyectos hay y cómo está la cobertura?", "¿Qué proyectos tienen menos datos?", "¿Qué indicadores se pueden calcular?", "¿Qué falta en PRY-2019-001?"],
+      sugerencias: ["¿Cuántos proyectos hay y cómo está la cobertura?", "¿Qué proyectos tienen menos datos?", "¿Qué indicadores se pueden calcular?", "¿Ayúdame a planear un proyecto nuevo a partir de los resultados?"],
+    };
+  }
+
+  if (esPlaneacion(pregunta)) {
+    const c = coberturaGlobal();
+    const proyectos = coberturaPorProyecto();
+    const abiertos = db.prepare("SELECT COUNT(*) c FROM vacios WHERE estado <> 'Resuelto'").get().c;
+    const indicadores = db.prepare("SELECT COUNT(*) c FROM indicadores").get().c;
+    const fuentes = db.prepare("SELECT COUNT(*) c FROM fuentes").get().c;
+    return {
+      intencion: "planeacion",
+      respuesta: [
+        `Para apoyar un proyecto nuevo, los resultados disponibles son: ${proyectos.length} proyectos; la ficha tiene ${c.pctLleno} % de campos con dato y ${c.pctVerificado} % verificados; hay ${abiertos} vacíos abiertos, ${indicadores} indicadores y ${fuentes} fuentes registradas.`,
+        "Con eso se puede preparar una propuesta: qué problema resolver, qué datos hay que completar, qué financiador y responsables conviene involucrar y qué indicador servirá de línea base.",
+        "Los valores que aún no están en el sistema deben quedar como «por definir», sin presentarlos como datos existentes.",
+      ].join("\n"),
+      datos: c,
+      enlaces: [{ texto: "Ver lecturas guiadas", href: "#/interpretar" }, { texto: "Ver cartera", href: "#/cartera" }],
+      sugerencias: ["¿Qué vacíos conviene cerrar primero?", "¿Qué indicadores pueden servir de línea base?", "¿Qué fuentes son de confianza alta?", "¿Qué proyectos tienen menor cobertura?"],
     };
   }
 

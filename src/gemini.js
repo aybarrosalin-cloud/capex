@@ -2,7 +2,7 @@
 // en el servidor desde .env. El asistente local decide datos y permisos; Gemini
 // solo redacta una respuesta verificada usando la instantánea completa del ERP.
 import { loadEnv } from "./env.js";
-import { contextoCompleto, esDelERP, RESPUESTA_FUERA_DE_ERP } from "./agente.js";
+import { contextoCompleto, esDelERP, esPlaneacion, RESPUESTA_FUERA_DE_ERP } from "./agente.js";
 
 loadEnv();
 
@@ -19,6 +19,7 @@ const INSTRUCCIONES = [
   "Trabajas únicamente con el bloque CONTEXTO VERIFICADO que te envía el sistema. Contiene todos los proyectos y está filtrado según el rol del usuario.",
   "No inventes cifras, nombres, fechas, fuentes ni proyectos. Si el contexto no contiene el dato, dilo explícitamente.",
   "No mezcles cifras del entregable con cifras operativas en una sola métrica; si aparecen, distingue su origen.",
+  "Cuando el modo sea planeacion, usa los resultados del ERP como insumo y separa la respuesta en dos partes: «Datos verificados» y «Propuesta». En la propuesta no presentes nada como dato existente: si falta un valor, escribe «por definir» sin números. No inventes cifras, fechas, fuentes ni responsables; todo capex nuevo lleva financiador y los menores solo se publican como totales.",
   "Reglas obligatorias: un campo sin valor se marca «Sin dato» y se dice a quién preguntar; los menores solo se publican como totales agregados (Ley 172-13); todo capex lleva financiador.",
   "No uses las palabras 'piloto', 'pilotos', 'tanda' ni 'tandas'.",
   `Si el contexto contiene «${MENSAJE_PERMISO}», devuelve exactamente ese mensaje como respuesta y no agregues nada más.`,
@@ -123,6 +124,7 @@ export async function responderConGemini({ pregunta, local, user }) {
   const contextoVerificado = {
     pregunta: recorte(pregunta, 600),
     intencion: local.intencion || "",
+    modo: esPlaneacion(pregunta) ? "planeacion" : "consulta",
     respuestaDelSistema: recorte(local.respuesta || "", 4000),
     sugerenciasDelSistema: local.sugerencias || [],
     rol: user?.rol || "Sin rol",
