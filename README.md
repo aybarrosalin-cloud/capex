@@ -229,8 +229,9 @@ set PYTHON=C:\ruta\a\python.exe
 npm start
 ```
 
-Sin Python, el resto del sistema funciona igual; solo las dos descargas de Informes
-devuelven un aviso de que no se pudo generar el archivo.
+Si faltan las librerías, el servidor intenta instalarlas una vez desde `requirements.txt`;
+si no puede, las dos descargas muestran el aviso en Reportes y el resto del sistema sigue
+funcionando.
 
 ---
 

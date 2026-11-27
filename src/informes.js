@@ -101,12 +101,12 @@ export function camposFaltantes() {
   return db.prepare(`${COBERTURA_CTE}
     SELECT d.id AS campo, d.campo AS nombre, d.responsable,
       COUNT(*) AS total,
-      SUM(CASE WHEN confianza NOT IN ('Verificado', 'Estimado') OR trim(valor) = '' THEN 1 ELSE 0 END) AS sinDato
+      SUM(CASE WHEN confianza NOT IN ('Verificado', 'Estimado') OR trim(valor) = '' THEN 1 ELSE 0 END) AS "sinDato"
     FROM diccionario d
     CROSS JOIN proyectos p
     LEFT JOIN ficha f ON f.n_o = p.n_o AND f.campo = d.id
     GROUP BY d.id, d.campo, d.responsable
-    ORDER BY sinDato DESC, d.id`).all();
+    ORDER BY "sinDato" DESC, d.id`).all();
 }
 
 export function fuentesPorFormato() {

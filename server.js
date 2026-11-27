@@ -400,8 +400,29 @@ app.get("/api/informes/opciones", requireAuth(), (req, res) => {
 });
 
 const PYTHON = process.env.PYTHON || (process.platform === "win32" ? "python" : "python3");
+let promesaDependencias = null;
 
-function generarArchivo(script, payload, extension) {
+function asegurarDependenciasPython() {
+  if (!promesaDependencias) {
+    promesaDependencias = new Promise((resolve, reject) => {
+      execFile(
+        PYTHON,
+        ["-m", "pip", "install", "--user", "-r", path.join(__dirname, "requirements.txt")],
+        { cwd: __dirname, windowsHide: true, maxBuffer: 32 * 1024 * 1024, timeout: 180000 },
+        (err, stdout, stderr) => {
+          if (err) return reject(new Error(String(stderr || stdout || err.message).trim()));
+          resolve();
+        }
+      );
+    }).catch((err) => {
+      promesaDependencias = null;
+      throw err;
+    });
+  }
+  return promesaDependencias;
+}
+
+function generarArchivo(script, payload, extension, reintentar = true) {
   return new Promise((resolve, reject) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "capex-informe-"));
     const jsonPath = path.join(dir, "datos.json");
@@ -412,9 +433,17 @@ function generarArchivo(script, payload, extension) {
       [path.join(__dirname, "scripts", script), jsonPath, outPath],
       { cwd: __dirname, windowsHide: true, maxBuffer: 32 * 1024 * 1024 },
       (err, stdout, stderr) => {
+        const salida = String(stderr || stdout || err?.message || "").trim();
+        if (err && reintentar && /No module named|ModuleNotFoundError/i.test(salida)) {
+          fs.rmSync(dir, { recursive: true, force: true });
+          return asegurarDependenciasPython()
+            .then(() => generarArchivo(script, payload, extension, false))
+            .then(resolve)
+            .catch((e) => reject(new Error(`${salida}\nNo se pudieron instalar las librerías: ${e.message}`)));
+        }
         if (err) {
           fs.rmSync(dir, { recursive: true, force: true });
-          return reject(new Error(String(stderr || stdout || err.message).trim()));
+          return reject(new Error(salida));
         }
         resolve({ dir, outPath });
       }
