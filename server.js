@@ -18,15 +18,22 @@ const PUBLIC = path.join(__dirname, "public");
 const PORT = Number(process.env.PORT || 3000);
 
 const app = express();
+app.set("trust proxy", 1);
 app.disable("x-powered-by");
 app.use(express.json({ limit: "1mb" }));
+
+// En HTTPS (hosting) la cookie viaja con Secure; en local se omite para que
+// siga funcionando por http://127.0.0.1.
+function cookieSegura(req) {
+  return req.secure || req.headers["x-forwarded-proto"] === "https" ? "; Secure" : "";
+}
 
 // ---------------------------------------------------------------- sesión
 app.post("/api/login", (req, res) => {
   const { email, password } = req.body || {};
   const result = login(email, password);
   if (!result) return res.status(401).json({ error: "Correo o contraseña incorrectos." });
-  res.setHeader("Set-Cookie", `${COOKIE}=${result.token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${8 * 3600}`);
+  res.setHeader("Set-Cookie", `${COOKIE}=${result.token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${8 * 3600}${cookieSegura(req)}`);
   res.json({ user: result.user, permisos: permisosDe(result.user.rol) });
 });
 
@@ -34,7 +41,7 @@ app.post("/api/logout", (req, res) => {
   const user = userFromRequest(req);
   logout(user?.token);
   if (user) audit(user, "cierre_sesion", "usuario", user.id);
-  res.setHeader("Set-Cookie", `${COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`);
+  res.setHeader("Set-Cookie", `${COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${cookieSegura(req)}`);
   res.json({ ok: true });
 });
 
@@ -557,7 +564,7 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: "Error interno del servidor" });
 });
 
-app.listen(PORT, "127.0.0.1", () => {
+app.listen(PORT, process.env.HOST || "0.0.0.0", () => {
   console.log(`\n  Trazabilidad FUNCAPEX`);
-  console.log(`  http://127.0.0.1:${PORT}\n`);
+  console.log(`  http://localhost:${PORT}\n`);
 });

@@ -30,6 +30,26 @@ npm install
 npm start
 ```
 
+## Publicar en Render (plan gratuito)
+
+1. Crea una cuenta en <https://render.com> y conecta tu GitHub.
+2. Elige **New → Web Service** y selecciona el repo `aybarrosalin-cloud/capex`.
+3. Render detecta `render.yaml` con `npm install` y `npm start` ya configurados.
+4. En **Environment** completa dos valores, sin subirlos al repositorio:
+   - `DATABASE_URL`: la cadena de Neon con `sslmode=verify-full`.
+   - `GEMINI_API_KEY`: tu clave de <https://aistudio.google.com/apikey>.
+   `GEMINI_MODEL` ya viene con `gemini-3.5-flash-lite`.
+5. Crea el servicio. En el primer arranque se crean las tablas y se cargan los datos
+   desde `data/seed/`, así que no hace falta ejecutar `npm run db:migrate`.
+6. Abre la URL que te da Render, entra con una cuenta de prueba y revisa **Asistente**:
+   el distintivo debe mostrar `Gemini · gemini-3.5-flash-lite`.
+
+El plan gratuito suspende el servicio por inactividad; el primer acceso puede tardar unos
+segundos. Las exportaciones a Excel y PowerPoint necesitan Python 3 con `openpyxl` y
+`python-pptx`; si no están, el resto de la aplicación funciona igual.
+
+No pegues las claves en el repositorio ni en el chat.
+
 ---
 
 ## Cuentas de prueba
@@ -115,7 +135,9 @@ Estimado, Sin dato). No se mencionan tandas ni avance del piloto en la interfaz.
 ```
 capex-trazabilidad/
 ├─ .env                   Conexión a Neon/PostgreSQL (no subir a control de versiones)
+├─ .env.example           Plantilla de variables, sin valores reales
 ├─ INICIAR.bat            Arranca todo y abre el navegador
+├─ render.yaml            Despliegue en Render, plan gratuito
 ├─ server.js              API Express + reglas de permisos
 ├─ src/
 │  ├─ env.js              Lector ligero de .env
