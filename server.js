@@ -11,6 +11,7 @@ import { informeCompleto, datosParaExportar, opcionesExportar, CORTE } from "./s
 import { diccionarioV1, decisionesEstrategicas } from "./src/entregable.js";
 import { construirGrafo, construirSeguimiento, opcionesGrafo } from "./src/trazabilidad.js";
 import { contexto, buscar, preguntar, proyectoDossier } from "./src/agente.js";
+import { estadoGemini, responderConGemini } from "./src/gemini.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(__dirname, "public");
@@ -495,10 +496,30 @@ app.get("/api/agente/proyecto/:codigo", requireAuth(), (req, res) => {
   res.json(r);
 });
 
-app.post("/api/agente/preguntar", requireAuth(), (req, res) => {
+app.get("/api/agente/estado", requireAuth(), (req, res) => {
+  res.json(estadoGemini());
+});
+
+app.post("/api/agente/preguntar", requireAuth(), async (req, res) => {
   const pregunta = String(req.body?.pregunta || "").slice(0, 600);
-  const r = preguntar(pregunta, req.user);
-  res.json({ pregunta, corte: CORTE, ...r });
+  const local = preguntar(pregunta, req.user);
+  const base = { pregunta, corte: CORTE, ...local, proveedor: "local" };
+
+  // Los permisos y los datos los decide siempre el motor local. Gemini no se
+  // llama cuando hay un rechazo por rol ni cuando no hay texto que reescribir.
+  if (!estadoGemini().habilitado || local.intencion === "vacia" ||
+      String(local.respuesta || "").includes("Tu rol no puede hacer esto")) {
+    return res.json(base);
+  }
+
+  try {
+    const redaccion = await responderConGemini({ pregunta, local: { ...local, corte: CORTE }, user: req.user });
+    res.json({ ...base, ...redaccion });
+  } catch (err) {
+    // No exponemos el detalle del proveedor al navegador; se registra en el servidor.
+    console.error("Gemini no disponible, se usa el asistente local:", err.message);
+    res.json(base);
+  }
 });
 
 // ---------------------------------------------------------------- estáticos

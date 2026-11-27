@@ -330,7 +330,8 @@ permisos del rol en el servidor.
 | `GET` | `/api/agente/esquema` | Tablas, columnas, políticas de datos y lista de endpoints. |
 | `GET` | `/api/agente/buscar?q=texto` | Búsqueda en proyectos, datos, fuentes, vacíos, discrepancias, indicadores y campos de ficha. |
 | `GET` | `/api/agente/proyecto/:codigo` | Expediente completo de un proyecto (ficha, cobertura, vacíos y discrepancias). |
-| `POST` | `/api/agente/preguntar` | Pregunta libre en español. Cuerpo: `{"pregunta":"¿Qué falta en PRY-2019-001?"}`. |
+| `POST` | `/api/agente/preguntar` | Pregunta libre en español. Cuerpo: `{"pregunta":"¿Qué falta en PRY-2019-001?"}`. Usa Gemini si está configurado. |
+| `GET` | `/api/agente/estado` | Estado de Gemini y modelo activo, sin exponer la clave. |
 
 Ejemplo con la sesión iniciada:
 
@@ -347,8 +348,28 @@ curl -b cookies.txt -H "Content-Type: application/json" \
 ```
 
 El asistente integrado usa esas mismas rutas, así que lo que responde en pantalla es lo mismo
-que obtendría un agente externo. No requiere ninguna clave de API de terceros: el motor de
-preguntas es local y consulta la misma base PostgreSQL/Neon.
+que obtendría un agente externo.
+
+### Gemini como agente de IA
+
+El asistente puede usar Gemini para redactar las respuestas en lenguaje más natural. Los datos y
+los permisos siguen decidiéndolos el motor local: Gemini solo reescribe una respuesta ya
+verificada y no recibe la clave en el navegador.
+
+Para activarlo, agrega esto a `.env` (nunca al código ni al repositorio):
+
+```bash
+GEMINI_API_KEY=tu_clave_de_gemini
+# Opcional. Por defecto usa gemini-4-hydrogen.
+GEMINI_MODEL=gemini-4-hydrogen
+```
+
+Reinicia `npm start`. Si la clave existe, el distintivo del asistente muestra el modelo y
+`/api/agente/preguntar` usa Gemini. Si la clave no existe o Gemini falla, la aplicación responde
+con el motor local sin interrumpir el servicio. Las respuestas por rol —incluido el mensaje exacto
+«Tu rol no puede hacer esto»— no se envían a Gemini.
+
+`GET /api/agente/estado` informa si Gemini está activo y qué modelo usa, sin exponer la clave.
 
 ---
 
