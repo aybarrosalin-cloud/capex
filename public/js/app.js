@@ -14,7 +14,7 @@
     rutaActiva: null,
     filtrosGrafo: { proyecto: "", responsable: "", categoria: "", estado: "", q: "" },
     filtrosSeg: { proyecto: "", responsable: "", estado: "", q: "" },
-    exportar: { proyecto: "", periodo: "", secciones: ["resumen", "decisiones", "cobertura", "cartera", "fuentes", "calidad", "indicadores", "datos", "diccionario", "trazabilidad"], formato: "xlsx" },
+    exportar: { proyecto: "", periodo: "", secciones: ["resumen", "cobertura", "cartera", "fuentes", "calidad", "indicadores", "datos", "diccionario", "trazabilidad"], formato: "xlsx" },
     interpretar: { datos: null, modo: "resumen", orden: "salud", semaforo: "todos", pareto: "campo" },
   };
 
@@ -32,7 +32,9 @@
     .replace(/pilotos del/gi, "proyectos de referencia del")
     .replace(/piloto del/gi, "proyecto de referencia del")
     .replace(/\bpilotos\b/gi, "iniciativas iniciales")
-    .replace(/\bpiloto\b/gi, "inicial");
+    .replace(/\bpiloto\b/gi, "inicial")
+    .replace(/\btandas\b/gi, "etapas")
+    .replace(/\btanda\b/gi, "etapa");
   const esc = (v) => visible(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const initials = (n) => {
     const clean = String(n || "?").replace(/\([^)]*\)/g, " ").trim();
@@ -1977,7 +1979,7 @@
             <span class="export-icon">XLS</span>
             <div class="export-info">
               <h3>Excel ejecutivo</h3>
-              <p>Hojas para cada sección elegida: resumen, decisiones, cartera, cobertura, fuentes, vacíos, discrepancias, indicadores, diccionario, datos y trazabilidad. Incluye gráficos y formato condicional.</p>
+              <p>Hojas para cada sección elegida: resumen, cartera, cobertura, fuentes, vacíos, discrepancias, indicadores, diccionario, datos y trazabilidad. Incluye gráficos y formato condicional.</p>
               <div class="export-meta"><span>Hojas a medida</span><span>Gráficos nativos</span><span>Formato condicional</span></div>
             </div>
           </article>
@@ -2081,7 +2083,7 @@
       leerSecciones();
     });
     $("#exp-esenciales")?.addEventListener("click", () => {
-      const esenciales = new Set(["resumen", "decisiones", "cobertura", "cartera", "calidad", "trazabilidad"]);
+      const esenciales = new Set(["resumen", "cobertura", "cartera", "calidad", "trazabilidad"]);
       $$("#exp-checks input").forEach((i) => { i.checked = esenciales.has(i.value); });
       leerSecciones();
     });

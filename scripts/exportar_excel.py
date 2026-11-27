@@ -3,6 +3,7 @@
 Uso: python scripts/exportar_excel.py datos.json salida.xlsx
 """
 import json
+import re
 import sys
 from datetime import date
 
@@ -35,9 +36,34 @@ BORDE = Border(bottom=Side(style="thin", color=LINEA))
 FUENTE = "Calibri"
 
 
+def visible(v):
+    """Neutraliza términos que no se muestran; los datos originales no se tocan."""
+    texto = str(v if v is not None else "")
+    texto = re.sub(r"edición piloto", "edición inicial", texto, flags=re.I)
+    texto = re.sub(r"¿piloto\?", "¿iniciativa de prueba?", texto, flags=re.I)
+    texto = re.sub(r"posibles? pilotos", "proyectos de referencia", texto, flags=re.I)
+    texto = re.sub(r"pilotos del", "proyectos de referencia del", texto, flags=re.I)
+    texto = re.sub(r"piloto del", "proyecto de referencia del", texto, flags=re.I)
+    texto = re.sub(r"\bpilotos\b", "iniciativas iniciales", texto, flags=re.I)
+    texto = re.sub(r"\bpiloto\b", "inicial", texto, flags=re.I)
+    texto = re.sub(r"\btandas\b", "etapas", texto, flags=re.I)
+    texto = re.sub(r"\btanda\b", "etapa", texto, flags=re.I)
+    return texto
+
+
+def neutralizar(datos):
+    if isinstance(datos, str):
+        return visible(datos)
+    if isinstance(datos, list):
+        return [neutralizar(x) for x in datos]
+    if isinstance(datos, dict):
+        return {clave: neutralizar(valor) for clave, valor in datos.items()}
+    return datos
+
+
 def leer_json(ruta):
     with open(ruta, "r", encoding="utf-8") as f:
-        return json.load(f)
+        return neutralizar(json.load(f))
 
 
 def seleccion_activa(d, clave):
@@ -50,7 +76,7 @@ def seleccion_activa(d, clave):
 
 def subtitulo_payload(d):
     sel = d.get("seleccion") or {}
-    return sel.get("descripcion") or "Corte al 21-oct-2026 · Sistema de Datos y Trazabilidad"
+    return sel.get("descripcion") or "Corte operativo · Trazabilidad FUNCAPEX"
 
 
 def titulo(ws, texto, subtitulo=None, ancho=8):
@@ -96,7 +122,7 @@ def anchos(ws, valores):
 
 def hoja_tabla(wb, nombre, encabezado, filas, anchos_cols, formatos=None, payload=None):
     ws = wb.create_sheet(nombre)
-    titulo(ws, f"Trazabilidad FUNCAPEX · {nombre}", subtitulo_payload(payload) if payload else "Corte al 21-oct-2026 · Sistema de Datos y Trazabilidad", len(encabezado))
+    titulo(ws, f"Trazabilidad FUNCAPEX · {nombre}", subtitulo_payload(payload) if payload else "Corte operativo · Trazabilidad FUNCAPEX", len(encabezado))
     encabezados(ws, 4, encabezado)
     for r, valores in enumerate(filas, start=5):
         fila_datos(ws, r, valores, formatos)
@@ -147,12 +173,9 @@ def crear_resumen(wb, d):
     fila += 1
     ws.cell(row=fila, column=1, value="Lectura del corte").font = Font(name=FUENTE, size=12, bold=True, color=TEXTO)
     fila += 1
-    estrategia = d.get("estrategia") or {}
-    er = estrategia.get("resumen") or {}
     lineas = [
-        f"Decisiones pendientes: {er.get('pendientes', 0)}; ya decididas: {er.get('decididas', 0)}; indicadores aprobados: {er.get('indicadoresAprobados', 0)} de {er.get('indicadores', 0)}.",
-        "Las decisiones y sus cifras vienen del entregable Sprint 2 v3. La cobertura, los vacíos y las discrepancias vienen de la base operativa de la aplicación; no se mezclan entre sí.",
-        f"La ficha operativa tiene {c['total']} campos: {c['verificados']} verificados, {c['estimados']} estimados y {c['sinDato']} sin dato (F01–F22). El Diccionario v1 del entregable tiene {r['campos']} campos (F01–F27).",
+        "Cobertura, vacíos, discrepancias, fuentes e indicadores salen de la base operativa; cada cifra conserva su origen.",
+        f"La ficha operativa tiene {c['total']} campos: {c['verificados']} verificados, {c['estimados']} estimados y {c['sinDato']} sin dato (F01–F22). El detalle de campos está en la hoja Diccionario v1.",
         f"Los proyectos con menor cobertura son: " + ", ".join(f"{p['codigo']} ({p['pct']} %)" for p in d["proyectosMenorCobertura"]) + ".",
         f"Hay {r['vaciosAbiertos']} vacíos abiertos y {r['discrepanciasAbiertas']} discrepancias sin cerrar; cada vacío indica a quién preguntar.",
         "Inversión ejecutada sin dato en 14 de 17 proyectos: pedir el gasto por financiador antes de rendir cuentas.",
@@ -263,74 +286,6 @@ def crear_cartera(wb, d):
     return ws
 
 
-def crear_decisiones(wb, d):
-    """Decisiones de negocio del entregable, separadas de la calidad de datos."""
-    dec = d.get("estrategia") or d.get("decisiones") or {}
-    origen = dec.get("origen") or {}
-    subtitulo = (
-        f"{subtitulo_payload(d)} · Fuente: {origen.get('archivo', 'Entregable Sprint 2 v3')} · "
-        f"Corte de decisiones: {origen.get('corte', '12-nov-2026')}"
-    )
-    todas = (dec.get("pendientes") or []) + (dec.get("decididas") or [])
-    ws = wb.create_sheet("Decisiones")
-    ws.sheet_view.showGridLines = False
-    titulo(ws, "Trazabilidad FUNCAPEX · Decisiones estratégicas", subtitulo, 10)
-    encabezado = [
-        "ID", "Grupo", "Decisión", "Qué se propone / quedó decidido", "Para qué sirve",
-        "Quién decide", "Cuándo", "Área", "Impacto", "Estado",
-    ]
-    encabezados(ws, 4, encabezado)
-    for r, x in enumerate(todas, start=5):
-        tono = FILL_AMBAR if x.get("pendiente") else FILL_VERDE
-        fila_datos(
-            ws, r,
-            [
-                x.get("codigo", ""), x.get("estadoCorto", ""), x.get("pregunta", ""),
-                x.get("propuesta", ""), x.get("para_que", ""), x.get("responsable", ""),
-                x.get("cuando", ""), x.get("area", ""), x.get("impacto", ""), x.get("estado", ""),
-            ],
-            None, {2: tono},
-        )
-    ultima = max(5, 4 + len(todas))
-    ws.freeze_panes = "C5"
-    ws.auto_filter.ref = f"A4:J{ultima}"
-    anchos(ws, [8, 12, 46, 72, 48, 24, 14, 14, 10, 34])
-
-    hoja_tabla(
-        wb, "Esta semana",
-        ["Gestión", "Por qué", "Responsable", "Cuándo", "Tipo", "Impacto", "Referencia"],
-        [[a.get("titulo", ""), a.get("por_que", ""), a.get("quien", ""), a.get("cuando", ""),
-          a.get("tipo", ""), a.get("impacto", ""), a.get("referencia", "")]
-         for a in dec.get("estaSemana", [])],
-        [58, 72, 28, 14, 16, 10, 12], payload=d,
-    )
-
-    oportunidades = dec.get("oportunidades") or []
-    filas_op = []
-    for o in oportunidades:
-        metricas = " · ".join(f"{m.get('valor', '')} {m.get('etiqueta', '')}" for m in o.get("metricas", []))
-        filas_op.append([
-            o.get("tipo", ""), o.get("titulo", ""), metricas, o.get("por_que", ""),
-            o.get("que_hacer", ""), o.get("boton", ""), "Entregable Sprint 2 v3",
-        ])
-    hoja_tabla(
-        wb, "Oportunidades",
-        ["Decisión", "Proyecto / acción", "Cifras del entregable", "Por qué", "Qué hacer", "Destino", "Origen de las cifras"],
-        filas_op, [14, 34, 58, 70, 64, 20, 24], payload=d,
-    )
-
-    hoja_tabla(
-        wb, "Indicadores simples",
-        ["ID", "Qué pregunta", "Para qué sirve", "Dato hoy", "Detalle", "Uso", "Origen"],
-        [[i.get("id", ""), i.get("pregunta_simple") or i.get("indicador", ""),
-          i.get("para_que", ""), i.get("hay_dato", ""), i.get("detalle", ""),
-          i.get("accion", ""), "Entregable Sprint 2 v3"]
-         for i in dec.get("indicadores", [])],
-        [10, 50, 52, 14, 72, 20, 24], payload=d,
-    )
-    return ws
-
-
 def main():
     if len(sys.argv) < 3:
         raise SystemExit("Uso: python exportar_excel.py datos.json salida.xlsx")
@@ -339,8 +294,6 @@ def main():
 
     wb = Workbook()
     crear_resumen(wb, d)
-    if seleccion_activa(d, "decisiones"):
-        crear_decisiones(wb, d)
     if seleccion_activa(d, "cobertura") or seleccion_activa(d, "cartera"):
         crear_graficos(wb, d)
     if seleccion_activa(d, "cartera") or seleccion_activa(d, "cobertura"):
@@ -361,23 +314,19 @@ def main():
         )
 
     if seleccion_activa(d, "indicadores"):
-        estrategia = d.get("estrategia") or {}
-        filas_ind = []
-        for i in estrategia.get("indicadores", []):
-            filas_ind.append([
-                i.get("id", ""), i.get("pregunta_simple") or i.get("indicador", ""),
-                i.get("para_que", ""), i.get("valor_partida", ""), i.get("accion", ""),
-                i.get("hay_dato", ""), "Entregable Sprint 2 v3 (catálogo)",
-            ])
-        for i in d["indicadores"]:
-            filas_ind.append([
-                i["id"], i["indicador"], i.get("estado_dato", ""), i.get("linea_base_21_oct_2026", ""),
-                i.get("meta_2027", ""), i.get("estado_dato", ""), "Base operativa de la aplicación",
-            ])
+        filas_ind = [
+            [
+                i["id"], i["indicador"], i.get("nivel", ""), i.get("pregunta", ""),
+                i.get("linea_base_21_oct_2026", ""), i.get("meta_2027", ""),
+                i.get("estado_dato", ""), i.get("dueno", ""),
+                "Base operativa de la aplicación",
+            ]
+            for i in d["indicadores"]
+        ]
         hoja_tabla(
             wb, "Indicadores",
-            ["ID", "Indicador / pregunta", "Para qué / estado", "Línea base", "Uso / meta", "Dato hoy", "Origen"],
-            filas_ind, [10, 48, 46, 26, 32, 16, 34], payload=d,
+            ["ID", "Indicador", "Nivel", "Pregunta", "Línea base", "Meta 2027", "Estado del dato", "Responsable", "Origen"],
+            filas_ind, [10, 40, 14, 52, 24, 24, 18, 26, 30], payload=d,
         )
 
     if seleccion_activa(d, "diccionario"):

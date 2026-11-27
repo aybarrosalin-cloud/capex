@@ -300,8 +300,8 @@ El panel «Elige de qué será el informe» permite escoger:
 
 - **Proyecto**: toda la cartera o uno en concreto.
 - **Período**: todos o uno de los períodos declarados en la base.
-- **Secciones**: resumen, decisiones, cobertura, cartera, fuentes, calidad, indicadores, datos,
-  diccionario y trazabilidad.
+- **Secciones**: resumen, cobertura, cartera, fuentes, calidad, indicadores, datos,
+  diccionario y trazabilidad. Los archivos solo incluyen datos operativos y de trazabilidad.
 - **Formato**: Excel (.xlsx) o presentación (.pptx).
 
 La vista previa muestra el alcance y el número de filas antes de descargar. Los archivos se
@@ -312,7 +312,7 @@ generan en el momento con esos parámetros y se llaman, por ejemplo,
 |---|---|---|
 | `proyecto` | `PRY-2019-001` | Filtra cartera, datos, fuentes y hallazgos |
 | `periodo` | `2026` | Filtra datos y fuentes por su período declarado |
-| `secciones` | `resumen,decisiones,calidad` | Define hojas del Excel y diapositivas del PowerPoint |
+| `secciones` | `resumen,calidad,trazabilidad` | Define hojas del Excel y diapositivas del PowerPoint |
 
 Endpoints:
 

@@ -7,6 +7,7 @@ from pptx.enum.text import PP_ALIGN
 from pptx.util import Inches, Pt
 import json
 import os
+import re
 import sys
 
 COBALTO = RGBColor(0x00, 0x47, 0xAB)
@@ -35,6 +36,31 @@ COLORES = {
     'danger': ROJO,
     'marino': MARINO,
 }
+
+
+def visible(v):
+    """Neutraliza términos que no se muestran; los datos originales no se tocan."""
+    texto = str(v if v is not None else "")
+    texto = re.sub(r'edición piloto', 'edición inicial', texto, flags=re.I)
+    texto = re.sub(r'¿piloto\?', '¿iniciativa de prueba?', texto, flags=re.I)
+    texto = re.sub(r'posibles? pilotos', 'proyectos de referencia', texto, flags=re.I)
+    texto = re.sub(r'pilotos del', 'proyectos de referencia del', texto, flags=re.I)
+    texto = re.sub(r'piloto del', 'proyecto de referencia del', texto, flags=re.I)
+    texto = re.sub(r'\bpilotos\b', 'iniciativas iniciales', texto, flags=re.I)
+    texto = re.sub(r'\bpiloto\b', 'inicial', texto, flags=re.I)
+    texto = re.sub(r'\btandas\b', 'etapas', texto, flags=re.I)
+    texto = re.sub(r'\btanda\b', 'etapa', texto, flags=re.I)
+    return texto
+
+
+def neutralizar(datos):
+    if isinstance(datos, str):
+        return visible(datos)
+    if isinstance(datos, list):
+        return [neutralizar(x) for x in datos]
+    if isinstance(datos, dict):
+        return {clave: neutralizar(valor) for clave, valor in datos.items()}
+    return datos
 
 
 def rgb(value, fallback=COBALTO):
@@ -143,7 +169,7 @@ def resumen(prs, payload):
     txt(slide, 'Hallazgos', 0.55, 4.8, 3, 0.3, 17, MARINO, True)
     scope = payload.get('alcance', {})
     notas = [
-        'Las decisiones y sus cifras vienen del entregable Sprint 2 v3; la cobertura y las brechas vienen de la base operativa.',
+        'La cobertura, las brechas, las fuentes y los indicadores vienen de la base operativa de la aplicación.',
         'La trazabilidad conecta fuentes, datos, ficha, validación e indicadores.',
         'Cada dato conserva su fuente original, responsable y nivel de confianza.',
         'Los montos se presentan siempre con su financiador; menores de 18 años solo como totales (Ley 172-13).',
@@ -190,81 +216,14 @@ def seccion_slide(prs, payload, seccion):
     pie(slide, payload)
 
 
-def decisiones_slide(prs, payload, seccion):
-    slide = prs.slides.add_slide(prs.slide_layouts[6])
-    dec = seccion.get('detalles') or payload.get('estrategia') or payload.get('decisiones') or {}
-    origen = dec.get('origen') or {}
-    res = dec.get('resumen') or {}
-    sub = (
-        f"{seccion.get('descripcion', '')} · {res.get('pendientes', 0)} pendientes, "
-        f"{res.get('decididas', 0)} decididas · Fuente: {origen.get('archivo', 'Entregable Sprint 2 v3')}"
-    )
-    titulo(slide, seccion.get('titulo', 'Decisiones estratégicas'), sub)
-    items, _ = normalizarItems(seccion)
-    cols = list(items[0].keys())[:6] if items and isinstance(items[0], dict) else []
-    if cols:
-        x0, y0, rowh = 0.55, 1.45, 0.38
-        widths = [min(3.2, max(1.1, 12.2 / len(cols))) for _ in cols]
-        for j, col in enumerate(cols):
-            x = x0 + sum(widths[:j])
-            barra(slide, x, y0, widths[j] - 0.05, rowh, COBALTO)
-            txt(slide, str(col).replace('_', ' ').upper(), x + 0.1, y0 + 0.09, widths[j] - 0.2, 0.22, 9.5, BLANCO, True)
-        for i, item in enumerate(items[:12]):
-            y = y0 + rowh + i * rowh
-            if i % 2 == 0:
-                barra(slide, x0, y, sum(widths), rowh, BLANCO)
-            for j, col in enumerate(cols):
-                x = x0 + sum(widths[:j])
-                valor = str(item.get(col, ''))[:60]
-                txt(slide, valor, x + 0.1, y + 0.08, widths[j] - 0.2, 0.24, 9, TEXTO, col == 'Estado')
-    txt(slide, 'Las cifras de estas decisiones vienen del entregable Sprint 2 v3; la cobertura operativa se presenta por separado.', 0.55, 6.6, 12, 0.3, 9.5, SUAVE)
-    pie(slide, payload)
-
-
-def gestiones_slide(prs, payload, seccion):
-    dec = seccion.get('detalles') or payload.get('estrategia') or {}
-    slide = prs.slides.add_slide(prs.slide_layouts[6])
-    titulo(slide, 'Qué hacer esta semana', 'Gestiones concretas, con dueño, fecha y motivo')
-    acciones = dec.get('estaSemana') or []
-    tono = {'Operaciones': COBALTO, 'Tecnología': COBALTO, 'Confianza': VERDE,
-            'Medición': COBALTO, 'Estrategia': COBALTO, 'Finanzas': NARANJA}
-    for i, accion in enumerate(acciones[:6]):
-        y = 1.45 + i * 0.88
-        barra(slide, 0.55, y, 0.08, 0.76, tono.get(accion.get('tipo'), COBALTO))
-        txt(slide, str(accion.get('titulo', '')), 0.8, y, 9.2, 0.28, 12.5, MARINO, True)
-        txt(slide, str(accion.get('por_que', '')), 0.8, y + 0.28, 9.2, 0.34, 9.5, TEXTO)
-        txt(slide, f"{accion.get('quien', '')} · {accion.get('cuando', '')}", 10.1, y + 0.04, 2.6, 0.6, 9.5, SUAVE)
-    pie(slide, payload)
-
-
-def oportunidades_slide(prs, payload, seccion):
-    dec = seccion.get('detalles') or payload.get('estrategia') or {}
-    slide = prs.slides.add_slide(prs.slide_layouts[6])
-    titulo(slide, 'Repetir, escalar e invertir', 'Ejemplos concretos del entregable · cifras del entregable, no de la base operativa')
-    oportunidades = dec.get('oportunidades') or []
-    colores = [VERDE, COBALTO, NARANJA]
-    ancho, x0 = 3.95, 0.55
-    for i, o in enumerate(oportunidades[:3]):
-        x = x0 + i * (ancho + 0.2)
-        barra(slide, x, 1.5, ancho, 4.95, BLANCO)
-        barra(slide, x, 1.5, ancho, 0.12, colores[i % len(colores)])
-        txt(slide, str(o.get('tipo', '')).upper(), x + 0.2, 1.75, ancho - 0.4, 0.25, 10, colores[i % len(colores)], True)
-        txt(slide, str(o.get('titulo', '')), x + 0.2, 2.1, ancho - 0.4, 0.6, 17, MARINO, True)
-        metricas = '\n'.join(f"• {m.get('valor', '')} · {m.get('etiqueta', '')}" for m in o.get('metricas', []))
-        txt(slide, metricas, x + 0.2, 2.85, ancho - 0.4, 1.25, 10.5, TEXTO)
-        txt(slide, str(o.get('por_que', '')), x + 0.2, 4.25, ancho - 0.4, 0.9, 10, SUAVE)
-        txt(slide, 'Qué hacer: ' + str(o.get('que_hacer', '')), x + 0.2, 5.25, ancho - 0.4, 1.0, 10, TEXTO)
-    pie(slide, payload)
-
-
 def cierre(prs, payload):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     fondo(slide)
     barra(slide, 0, 0, 13.333, 0.18, COBALTO)
     txt(slide, 'Criterios y próximos pasos', 0.85, 0.8, 11, 0.5, 28, MARINO, True)
     puntos = [
-        'Responder las decisiones pendientes con dueño y fecha definidos.',
-        'Pedir la inversión ejecutada por financiador y fijar la meta propia de Futuros Empresarios.',
+        'Atender los vacíos abiertos con responsable, prioridad y fecha definidos.',
+        'Registrar la inversión ejecutada con su financiador en cada proyecto.',
         'Verificar los campos marcados como estimados o sin dato y cerrar las discrepancias abiertas.',
         'Usar el mapa de trazabilidad para auditar el recorrido de cada dato.',
     ]
@@ -281,7 +240,7 @@ def main():
     payload_path, output_path = sys.argv[1], sys.argv[2]
     try:
         with open(payload_path, 'r', encoding='utf-8') as f:
-            payload = json.load(f)
+            payload = neutralizar(json.load(f))
         prs = Presentation()
         prs.slide_width = Inches(13.333)
         prs.slide_height = Inches(7.5)
@@ -291,15 +250,7 @@ def main():
             if seccion.get('id') == 'resumen':
                 # La portada y la diapositiva "Resumen general" ya cubren esta sección.
                 continue
-            if seccion.get('id') == 'decisiones':
-                det = seccion.get('detalles') or payload.get('estrategia') or {}
-                decisiones_slide(prs, payload, seccion)
-                if det.get('estaSemana'):
-                    gestiones_slide(prs, payload, seccion)
-                if det.get('oportunidades'):
-                    oportunidades_slide(prs, payload, seccion)
-            else:
-                seccion_slide(prs, payload, seccion)
+            seccion_slide(prs, payload, seccion)
         cierre(prs, payload)
         os.makedirs(os.path.dirname(output_path) or '.', exist_ok=True)
         prs.save(output_path)

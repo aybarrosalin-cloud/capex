@@ -415,7 +415,6 @@ export function informeCompleto() {
 /** Secciones que se pueden elegir al generar un Excel o una presentación. */
 export const SECCIONES_EXPORTAR = [
   { id: "resumen", titulo: "Resumen ejecutivo", descripcion: "KPI y lectura general del corte" },
-  { id: "decisiones", titulo: "Decisiones estratégicas", descripcion: "Qué decidir, repetir, escalar y financiar esta semana" },
   { id: "cobertura", titulo: "Cobertura de la ficha", descripcion: "Confianza y campos por proyecto" },
   { id: "cartera", titulo: "Cartera de proyectos", descripcion: "Estado, dueño, financiador y avance" },
   { id: "fuentes", titulo: "Fuentes documentales", descripcion: "Origen, formato y confiabilidad" },
@@ -445,7 +444,8 @@ function coberturaDe(proyectos) {
  * opciones: { proyecto: código o n_o, periodo: texto, secciones: [ids] }
  */
 export function datosParaExportar(opciones = {}) {
-  const informe = informeCompleto();
+  // Los exportables usan solo datos operativos: se excluyen las decisiones del entregable.
+  const { decisiones: _decisiones, estrategia: _estrategia, ...informe } = informeCompleto();
   const todosDatos = db.prepare(`SELECT d.*, p.codigo_del_proyecto AS codigo
     FROM datos d LEFT JOIN proyectos p ON p.n_o = d.n_o
     ORDER BY CAST(d.n_o AS INTEGER), d.componente, d.dato`).all();
@@ -480,7 +480,6 @@ export function datosParaExportar(opciones = {}) {
     : informe.fuentes).filter((f) => enPeriodo(f));
   const vacios = informe.vacios.filter((v) => enProyecto(v));
   const discrepancias = informe.discrepancias.filter((d) => enProyecto(d));
-  const decisiones = informe.estrategia;
 
   const cobertura = proyecto ? coberturaDe([proyecto]) : informe.cobertura;
   const resumen = {
@@ -496,28 +495,17 @@ export function datosParaExportar(opciones = {}) {
 
   const kpis = [
     { etiqueta: "Proyectos", valor: resumen.proyectos, color: "#0047AB" },
-    { etiqueta: "Decisiones pendientes", valor: decisiones.resumen.pendientes, color: "#B26A00" },
-    { etiqueta: "Indicadores aprobados", valor: decisiones.resumen.indicadoresAprobados, color: "#1E7B4B" },
     { etiqueta: "Cobertura", valor: `${cobertura.pctLleno} %`, color: "#0047AB" },
     { etiqueta: "Verificado", valor: `${cobertura.pctVerificado} %`, color: "#1E7B4B" },
     { etiqueta: "Sin dato", valor: cobertura.sinDato, color: "#8A93A8" },
     { etiqueta: "Vacíos abiertos", valor: resumen.vaciosAbiertos, color: "#B26A00" },
     { etiqueta: "Discrepancias", valor: resumen.discrepanciasAbiertas, color: "#B3261E" },
+    { etiqueta: "Indicadores", valor: resumen.indicadores, color: "#1E7B4B" },
+    { etiqueta: "Fuentes", valor: fuentes.length, color: "#0047AB" },
   ];
 
   const seccionesSlide = seccionesPedidas.map((s) => {
     if (s.id === "resumen") return { ...s, kpis };
-    if (s.id === "decisiones") return {
-      ...s,
-      detalles: decisiones,
-      items: decisiones.pendientes.map((d) => ({
-        ID: d.codigo, Decisión: d.pregunta, Decide: d.responsable,
-        Cuándo: d.cuando, "Para qué": d.para_que, Estado: d.estadoCorto,
-      })),
-      acciones: decisiones.estaSemana.map((a) => ({
-        Gestión: a.titulo, Responsable: a.quien, Cuándo: a.cuando, "Por qué": a.por_que,
-      })),
-    };
     if (s.id === "cartera") return {
       ...s,
       items: porProyecto.slice(0, 14).map((p) => ({
@@ -545,10 +533,11 @@ export function datosParaExportar(opciones = {}) {
     };
     if (s.id === "indicadores") return {
       ...s,
-      nota: "Catálogo del entregable Sprint 2 v3. Los indicadores operativos de la aplicación se incluyen por separado en el Excel.",
-      items: decisiones.indicadores.map((i) => ({
-        ID: i.id, "Qué pregunta": i.pregunta_simple || i.indicador,
-        "Para qué sirve": i.para_que, "Dato hoy": i.hay_dato, Uso: i.accion,
+      nota: "Indicadores operativos registrados en la base, con estado, responsable y fuente.",
+      items: informe.indicadores.map((i) => ({
+        ID: i.id, Indicador: i.indicador, Nivel: i.nivel,
+        Pregunta: texto(i.pregunta).slice(0, 120), Estado: i.estado_dato,
+        Dueño: i.dueno, Fuente: texto(i.fuente_campos).slice(0, 60),
       })),
     };
     if (s.id === "datos") return {
@@ -589,8 +578,8 @@ export function datosParaExportar(opciones = {}) {
   return {
     ...informe,
     generado: new Date().toISOString(),
-    titulo: proyecto ? `Informe de ${proyecto.nombre}` : "Informe ejecutivo de trazabilidad y decisiones",
-    subtitulo: "Recolección, trazabilidad y decisiones de negocio · FUNCAPEX",
+    titulo: proyecto ? `Informe de ${proyecto.nombre}` : "Informe operativo de trazabilidad y calidad",
+    subtitulo: "Datos operativos, cobertura, brechas y recorrido de cada fuente · FUNCAPEX",
     alcance: {
       proyecto: proyecto?.codigo || "",
       nombreProyecto: proyecto?.nombre || "Toda la cartera",
@@ -604,7 +593,6 @@ export function datosParaExportar(opciones = {}) {
       secciones: seccionesPedidas.map((s) => s.id),
       descripcion,
     },
-    decisiones,
     kpis,
     secciones: seccionesSlide,
     porProyecto,
