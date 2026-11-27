@@ -4,8 +4,8 @@ Plataforma visual de control, análisis y trazabilidad de los proyectos de FUNCA
 linaje es el elemento principal: conecta fuentes, captura, ficha, proyecto, validación,
 indicadores y destino en un solo recorrido explorable. Cada proyecto tiene una ficha operativa de
 22 campos, el Diccionario v1 del entregable define 27 campos, cada dato lleva su fuente y su nivel
-de confianza, y todo cambio queda en auditoría. El panel de decisiones convierte el entregable en
-apoyo para la gestión diaria: qué repetir, escalar, financiar y decidir esta semana.
+de confianza, y todo cambio queda en auditoría. Los informes y las lecturas guiadas convierten el
+entregable en apoyo para la gestión diaria.
 
 Demo ejecutable, con base de datos real en Neon/PostgreSQL, login y cuatro roles. Interfaz inspirada en BI/Data
 Analytics: menú lateral, panel principal, filtros interactivos, tablas, KPI, ventanas de detalle
@@ -93,11 +93,9 @@ línea muestra «Capex Proyectos» como línea activa; las líneas futuras apare
   proyecto y fuente.
 - **Reportes** (antes Informes): tablero con donas, barras apiladas, mapa de calor 17 × 22,
   evolución histórica, comparación entre períodos, brechas, responsables, fuentes y componentes;
-  selector para elegir proyecto, período, secciones y formato de salida.
-- **Decisiones estratégicas**: pendientes con dueño y fecha, gestiones de la semana, qué repetir
-  (Academia–Empresa), escalar (Futuros Empresarios) e invertir con aliados (Cometas de Esperanza),
-  indicadores en lenguaje sencillo y lo ya decidido. La matriz de cobertura contra verificación
-  sigue disponible dentro de **Reportes → Calidad** como apoyo a la calidad de datos.
+  selector para elegir proyecto, período, secciones y formato de salida. La matriz de cobertura
+  contra verificación sigue disponible dentro de **Reportes → Calidad** como apoyo a la calidad
+  de datos.
 - **Interpretar** (`#/interpretar`): cinco formas guiadas de leer la misma información, pensadas
   para responder una pregunta cada una y terminar en una acción concreta. No sustituye al mapa de
   linaje ni a Reportes: los complementa con lecturas más sencillas y accionables.
@@ -250,31 +248,17 @@ estado de cada campo de la ficha, datos capturados, vacíos y discrepancias, con
 fecha, fuente original y validación. Las modificaciones de auditoría se ocultan para roles sin
 permiso `ver_auditoria`.
 
-### Panel de decisiones estratégicas
+### Datos del entregable en informes
 
-La sección **Decisiones** (`#/decisiones`) apoya la gestión diaria con información fácil de usar,
-no con un ranking de datos. Toma el entregable congelado en `data/seed/entregable-v3.json` y lo
-convierte en preguntas concretas:
-
-- **Lo que hay que decidir ya**: 3 pendientes (dividir «Tipo de proyecto», fecha de salida en vivo
-  de Business Central y ubicación del BootCamp Tecnológico), cada una con responsable, fecha y
-  motivo. El detalle se abre en una ventana.
-- **Qué hacer esta semana**: 5 gestiones, incluidas pedir la inversión ejecutada por financiador y
-  fijar la meta propia de Futuros Empresarios.
-- **Repetir, escalar e invertir**: Academia–Empresa (225 estudiantes en visitas, 7 pasantes COOP,
-  3 contratados), Futuros Empresarios (1,959 graduandos acumulados, 3 financiadores) y Cometas de
-  Esperanza (16 aulas, RD$115 M del MINERD; falta confirmar el aporte de FUNCAPEX).
-- **Indicadores en lenguaje sencillo**: 16 indicadores del entregable, 11 aprobados, con la
-  explicación «de qué trata» y «para qué sirve» que viene en el Excel.
-- **Ya quedó decidido**: las 8 decisiones cerradas, para no volver a preguntar lo mismo.
-
-Las cifras de este panel vienen del entregable; los conteos de cartera (proyectos recurrentes,
-dueños de datos, inversión ejecutada sin dato) vienen de la base operativa y se identifican como
-tales. No se mezclan en una sola métrica.
+Las cifras del entregable —pendientes, gestiones, oportunidades, indicadores y lo ya decidido—
+siguen disponibles en los agregados de `/api/informes` y se usan en **Reportes** e **Interpretar**.
+Los conteos de cartera (proyectos recurrentes, dueños de datos, inversión ejecutada sin dato)
+vienen de la base operativa y se identifican como tales; no se mezclan cifras de origen distinto
+en una sola métrica.
 
 La matriz de cobertura contra verificación se conserva como **calidadDecisiones** dentro de
-**Reportes → Calidad**. Esa matriz apoya la calidad de la ficha; ya no es el centro del panel de
-decisiones. `GET /api/informes` devuelve ambos bloques: `estrategia` y `calidadDecisiones`.
+**Reportes → Calidad**. `GET /api/informes` devuelve ambos bloques: `estrategia` y
+`calidadDecisiones`.
 
 ### Interpretar datos
 

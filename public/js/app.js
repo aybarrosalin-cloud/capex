@@ -164,7 +164,6 @@
     { href: "#/fuentes", label: "Fuentes", ico: "fuentes", group: "general" },
     { href: "#/calidad", label: "Calidad", ico: "validacion", group: "datos" },
     { href: "#/indicadores", label: "Indicadores", ico: "indicadores", group: "datos" },
-    { href: "#/decisiones", label: "Decisiones", ico: "indicadores", group: "datos" },
     { href: "#/interpretar", label: "Interpretar", ico: "interpretar", group: "datos" },
     { href: "#/reportes", label: "Reportes", ico: "informes", group: "datos" },
     { href: "#/seguimiento", label: "Seguimiento", ico: "seguimiento", group: "datos" },
@@ -280,7 +279,6 @@
     if (canonico === "fuentes") return renderFuentes();
     if (canonico === "calidad") return renderValidacion();
     if (canonico === "indicadores") return renderIndicadores();
-    if (canonico === "decisiones") return renderDecisionesEstrategicas();
     if (canonico === "interpretar") return renderInterpretar();
     if (canonico === "reportes") return renderInformes();
     if (canonico === "seguimiento") return renderSeguimiento();
@@ -315,7 +313,6 @@
     ]);
 
     const lectura = inf ? lecturaRapida(r, inf) : "";
-    const oportunidad = inf?.estrategia?.oportunidades?.[0];
     const pendientes = inf?.estrategia?.resumen?.pendientes || 0;
 
     view.innerHTML = `
@@ -356,16 +353,6 @@
 
       ${lectura}
 
-      ${oportunidad ? `
-      <section class="decision-teaser">
-        <div class="teaser-body">
-          <p class="eyebrow">Decisión de negocio · ${esc(oportunidad.tipo)}</p>
-          <h2>${esc(oportunidad.titulo)}</h2>
-          <p class="hint">${esc(oportunidad.por_que)} ${esc(oportunidad.que_hacer)}</p>
-        </div>
-        <a class="btn" href="#/decisiones">${icon("indicadores")}Abrir decisiones estratégicas</a>
-      </section>` : ""}
-
       <section>
         <div class="sect-h">
           <h2>Últimos movimientos</h2>
@@ -394,7 +381,6 @@
           ${acceso("Validación", `${r.vaciosAbiertos} vacíos y ${r.discrepanciasAbiertas} discrepancias por resolver.`, "#/validacion", "Revisar hallazgos", "validacion")}
           ${acceso("Indicadores", "Fórmula, línea base, meta y dueño de cada indicador.", "#/indicadores", "Ver indicadores", "indicadores")}
           ${acceso("Informes", "Gráficos ejecutivos y archivos listos para presentar.", "#/informes", "Ver informes", "informes")}
-          ${acceso("Decisiones estratégicas", "Qué repetir, escalar, financiar y decidir esta semana.", "#/decisiones", "Ver decisiones", "indicadores")}
           ${acceso("Formas de leer los datos", "Cinco lecturas guiadas: resumen, semáforo, brechas, fuentes y evolución.", "#/interpretar", "Interpretar datos", "interpretar")}
           ${acceso("Asistente de datos", "Pregunta en español por un proyecto, una brecha o un indicador.", "#/asistente", "Preguntar", "asistente")}
         </div>
@@ -1492,7 +1478,7 @@
         <div class="chart-head decision-head">
           <div>
             <h3>Matriz de calidad: cobertura contra verificación</h3>
-            <p class="hint" style="margin-top:5px">Cada punto es un proyecto real. Esta matriz apoya la calidad de la ficha; las decisiones de negocio están en <a href="#/decisiones">Decisiones estratégicas</a>.</p>
+            <p class="hint" style="margin-top:5px">Cada punto es un proyecto real. Esta matriz apoya la calidad de la ficha y también está disponible en Informes.</p>
           </div>
           <span class="cuenta">${ranking.length} proyectos · ${replicar} para replicar · ${atender} prioritarios</span>
         </div>
@@ -1699,122 +1685,6 @@
       <footer><button class="btn btn-sm" data-close>Entendido</button></footer>`);
   }
 
-  async function renderDecisionesEstrategicas() {
-    view.innerHTML = loading("Preparando decisiones estratégicas…");
-    let d;
-    try {
-      d = await api("/api/estrategia");
-    } catch (err) {
-      view.innerHTML = `<div class="vacio">${esc(err.message)}</div>`;
-      return;
-    }
-    state.estrategia = d;
-    const r = d.resumen || {};
-    const aprobados = r.indicadores || 0 ? r.indicadoresAprobados : 0;
-    const parteAprobada = r.indicadores ? Math.round((aprobados / r.indicadores) * 100) : 0;
-    const brechas = d.comparacion || [];
-
-    view.innerHTML = `
-      <section class="estrategia-hero">
-        <div>
-          <p class="eyebrow">Capex · Decisiones para la operación</p>
-          <h1>Qué hacer mañana, no solo qué dice el dato.</h1>
-          <p>Decisiones pendientes, indicadores en lenguaje sencillo y ejemplos concretos de qué proyecto repetir, escalar o financiar. Todo con dueño, fecha y un paso siguiente.</p>
-        </div>
-        <div class="estrategia-hero-side">
-          <span>Fuente: ${esc(d.origen?.archivo || "Entregable Sprint 2 v3")}</span>
-          <span>Corte de decisiones: ${esc(d.origen?.corte || "12-nov-2026")}</span>
-          <small>${esc(d.origen?.nota || "")}</small>
-        </div>
-      </section>
-
-      <div class="metricas">
-        ${metrica("Decisiones pendientes", r.pendientes, "con responsable y fecha", "validacion")}
-        ${metrica("Ya decididas", r.decididas, "disponibles para consultar", "indicadores")}
-        ${metrica("Indicadores aprobados", `${aprobados}/${r.indicadores || 0}`, "lenguaje sencillo", "datos", parteAprobada)}
-        ${metrica("Brechas en fichas revisadas", r.huecosPiloto, "3 fichas revisadas", "alerta")}
-        ${metrica("Inversión ejecutada sin dato", r.inversionEjecutadaSinDato, `de ${r.proyectos || 0} proyectos`, "auditoria")}
-      </div>
-
-      <section class="panel" style="margin:14px 0">
-        <div class="chart-head"><h3>Cómo se convierte una decisión en un resultado</h3><span class="cuenta">Del entregable a la operación diaria</span></div>
-        ${flujoDecisionesSVG(d.flujo)}
-      </section>
-
-      <section>
-        <div class="sect-h">
-          <div><h2>Lo que hay que decidir ya</h2><p class="hint" style="margin-top:5px">Tres preguntas abiertas que afectan la operación de los proyectos.</p></div>
-          <span class="cuenta">${r.pendientes || 0} pendientes · ${r.decididas || 0} decididas</span>
-        </div>
-        ${pendientesHTML(d.pendientes)}
-      </section>
-
-      <section>
-        <div class="sect-h">
-          <div><h2>Qué hacer esta semana</h2><p class="hint" style="margin-top:5px">Gestiones concretas, con la persona a la que hay que preguntar.</p></div>
-          <span class="cuenta">${(d.estaSemana || []).length} gestiones</span>
-        </div>
-        ${estaSemanaHTML(d.estaSemana)}
-      </section>
-
-      <section>
-        <div class="sect-h">
-          <div><h2>Repetir lo que funciona</h2><p class="hint" style="margin-top:5px">Ejemplos reales para decidir dónde invertir el tiempo y el dinero.</p></div>
-          <span class="cuenta">Cifras del entregable · cartera operativa al ${esc(d.origen?.corte || "12-nov-2026")}</span>
-        </div>
-        ${oportunidadesHTML(d.oportunidades)}
-      </section>
-
-      <div class="informe-grid">
-        ${chartCard("Indicadores que se pueden usar ya", `${aprobados} de ${r.indicadores || 0} aprobados`,
-          `${donutSVG([
-            { label: "Aprobados", value: aprobados, color: COLOR.ver },
-            { label: "Otros", value: Math.max(0, (r.indicadores || 0) - aprobados), color: COLOR.sin },
-          ], `${aprobados}/${r.indicadores || 0}`, "aprobados")}
-          ${leyenda([{ label: "Aprobados", value: aprobados, color: COLOR.ver }, { label: "Otros", value: Math.max(0, (r.indicadores || 0) - aprobados), color: COLOR.sin }])}`,
-          "Aprobados por Marcos en los lotes 1 y 2.")}
-        ${chartCard("Brechas en las fichas revisadas", `${r.huecosPiloto || 0} preguntas abiertas`,
-          barList(brechas.filter((b) => /^\d+$/.test(String(b.huecos))).map((b) => ({
-            label: b.proyecto, value: Number(b.huecos), display: String(b.huecos), sub: b.lectura, color: COLOR.est,
-          })), { max: Math.max(1, ...brechas.map((b) => Number(b.huecos) || 0)), suffix: "" }),
-          "Inversión ejecutada falta en los tres proyectos: pedirla por financiador.")}
-      </div>
-
-      <section class="chart-card">
-        <div class="chart-head"><h3>Indicadores explicados para la vida diaria</h3><button class="btn btn-ghost btn-sm" id="ver-indicadores">Ver los ${r.indicadores || 0}</button></div>
-        ${indicadoresSimplesHTML(d.indicadores)}
-      </section>
-
-      <section>
-        <div class="sect-h"><h2>Huecos que bloquean decisiones</h2><button class="btn btn-ghost btn-sm" id="ver-huecos">Ver preguntas listas</button></div>
-        <div class="tabla-wrap"><table>
-          <thead><tr><th>Proyecto</th><th>Casilla</th><th>Qué pasa</th><th>A quién preguntar</th></tr></thead>
-          <tbody>${(d.huecos || []).slice(0, 6).map((h) => `
-            <tr><td>${esc(h.proyecto)}</td><td>${esc(h.casilla)}</td><td>${esc(h.que_pasa)}</td><td>${esc(h.quien)}</td></tr>`).join("")}</tbody>
-        </table></div>
-      </section>
-
-      <section>
-        <div class="sect-h"><h2>Ya quedó decidido</h2><span class="cuenta">Historial para no volver a preguntar lo mismo</span></div>
-        ${decididasHTML(d.decididas)}
-      </section>
-
-      <section class="panel estrategia-cierre">
-        <div><h3>Esto también está en la operación</h3>
-          <p class="hint">${r.recurrentes || 0} proyectos recurrentes · ${r.conDuenoDatos || 0} con dueño de datos · ${r.menores || 0} con menores de 18 años (siempre solo totales, Ley 172-13).</p>
-        </div>
-        <div class="right">
-          <a class="btn btn-soft btn-sm" href="#/cartera">Ver cartera</a>
-          <a class="btn btn-soft btn-sm" href="#/diccionario">Ver diccionario v1</a>
-          <a class="btn btn-soft btn-sm" href="#/reportes">Descargar informe</a>
-        </div>
-      </section>`;
-
-    $$("[data-decision-detalle]").forEach((b) => b.addEventListener("click", () => modalDecisionEstrategica(Number(b.dataset.decisionDetalle))));
-    $("#ver-indicadores")?.addEventListener("click", modalIndicadores);
-    $("#ver-huecos")?.addEventListener("click", modalHuecos);
-  }
-
   async function renderInformes(focoDecisiones = false) {
     view.innerHTML = loading("Preparando informes…");
     let d, opciones;
@@ -1830,7 +1700,7 @@
     if (!state.exportar.secciones.length) state.exportar.secciones = opciones.secciones.map((s) => s.id);
     const c = d.cobertura;
     const r = d.resumen;
-    // En Reportes se conserva la matriz de calidad; el panel estratégico vive en #/decisiones.
+    // En Reportes se conserva la matriz de calidad como apoyo a la calidad de la ficha.
     const dec = d.calidadDecisiones || { promedios: { cobertura: c.pctLleno, verificado: c.pctVerificado }, ranking: [], acciones: [] };
     const tope = (arr) => Math.max(1, ...arr.map((x) => x.value));
     const recortar = (s, n = 44) => {
@@ -2318,21 +2188,21 @@
         titulo: `${e.pendientes ?? 0} decisiones esperan respuesta`,
         que: `Hay ${e.decisiones ?? 0} decisiones registradas: ${e.pendientes ?? 0} pendientes y ${e.decididas ?? 0} ya cerradas, con responsable y fecha.`,
         porQue: "Responderlas evita volver a preguntar lo mismo y deja claro quién decide.",
-        href: "#/decisiones", boton: "Ver lo que hay que decidir",
+        href: "#/reportes", boton: "Ver informes",
       },
       {
         color: "var(--estimado)", origen: "Entregable + base operativa",
         titulo: "La inversión ejecutada casi no está documentada",
         que: `Falta en ${e.inversionEjecutadaSinDato ?? 0} de ${e.proyectos ?? 0} proyectos. Los ${e.conDuenoDatos ?? 0} proyectos sí tienen dueño de datos identificado.`,
         porQue: "Es el dato que más se pide al rendir cuentas; pedirlo por financiador es la gestión más urgente de la semana.",
-        href: "#/decisiones", boton: "Ver gestiones de la semana",
+        href: "#/reportes", boton: "Ver informes",
       },
       {
         color: "var(--verde)", origen: "Entregable",
         titulo: "Hay ejemplos concretos que vale la pena repetir",
         que: "Academia–Empresa, Futuros Empresarios y Cometas de Esperanza ya muestran resultados y aliados identificados.",
         porQue: "Repetir lo que funcionó es más rápido que empezar de cero, y escalar necesita socios ya conocidos.",
-        href: "#/decisiones", boton: "Ver oportunidades",
+        href: "#/reportes", boton: "Ver informes",
       },
     ];
   }
