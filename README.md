@@ -219,6 +219,12 @@ Las descargas se generan en el servidor con **Python 3**. Hacen falta dos librer
 python -m pip install -r requirements.txt
 ```
 
+En Linux con PEP 668 (como Render), usa:
+
+```bash
+python3 -m pip install --break-system-packages -r requirements.txt
+```
+
 - `openpyxl` genera el archivo de Excel (.xlsx) con gráficos nativos.
 - `python-pptx` genera la presentación (.pptx) con gráficos y tablas editables.
 

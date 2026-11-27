@@ -399,22 +399,48 @@ app.get("/api/informes/opciones", requireAuth(), (req, res) => {
   res.json(opcionesExportar());
 });
 
-const PYTHON = process.env.PYTHON || (process.platform === "win32" ? "python" : "python3");
+function rutaPython() {
+  const configurado = process.env.PYTHON || (process.platform === "win32" ? "python" : "python3");
+  if (!configurado.includes("/") && !configurado.includes("\\")) return configurado;
+  return path.isAbsolute(configurado) ? configurado : path.join(__dirname, configurado);
+}
+const PYTHON = rutaPython();
 let promesaDependencias = null;
+
+function ejecutarPython(args, opciones = {}) {
+  return new Promise((resolve, reject) => {
+    execFile(
+      PYTHON,
+      args,
+      { cwd: __dirname, windowsHide: true, maxBuffer: 32 * 1024 * 1024, ...opciones },
+      (err, stdout, stderr) => {
+        if (err) return reject(new Error(String(stderr || stdout || err.message).trim()));
+        resolve(stdout);
+      }
+    );
+  });
+}
 
 function asegurarDependenciasPython() {
   if (!promesaDependencias) {
-    promesaDependencias = new Promise((resolve, reject) => {
-      execFile(
-        PYTHON,
-        ["-m", "pip", "install", "--user", "-r", path.join(__dirname, "requirements.txt")],
-        { cwd: __dirname, windowsHide: true, maxBuffer: 32 * 1024 * 1024, timeout: 180000 },
-        (err, stdout, stderr) => {
-          if (err) return reject(new Error(String(stderr || stdout || err.message).trim()));
-          resolve();
+    const requerimientos = path.join(__dirname, "requirements.txt");
+    promesaDependencias = (async () => {
+      const variantes = [
+        ["-m", "pip", "install", "-r", requerimientos],
+        ["-m", "pip", "install", "--break-system-packages", "-r", requerimientos],
+      ];
+      let ultimoError = null;
+      for (const args of variantes) {
+        try {
+          await ejecutarPython(args, { timeout: 180000 });
+          return;
+        } catch (err) {
+          ultimoError = err;
+          if (!/externally-managed-environment/i.test(err.message)) break;
         }
-      );
-    }).catch((err) => {
+      }
+      throw ultimoError;
+    })().catch((err) => {
       promesaDependencias = null;
       throw err;
     });
