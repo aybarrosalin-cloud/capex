@@ -151,7 +151,7 @@ svg{display:block}
 .metrica-bar span{display:block;height:100%;background:var(--cobalto);border-radius:4px}
 
 /* ---------------------------------------------------------------- paneles y gráficos */
-.panel,.chart-card,.tabla-wrap,.tabs-card,.card-item,.export-card,.api-docs,.chat-shell,.lineage-panel,.seg-panel{
+.panel,.chart-card,.tabla-wrap,.tabs-card,.card-item,.export-card,.chat-shell,.lineage-panel,.seg-panel{
   background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);box-shadow:var(--sombra);
 }
 .panel{padding:20px}
@@ -489,9 +489,6 @@ tbody a{color:var(--fg);font-weight:600}
 .chat-form{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--borde);background:#fff}
 .chat-form input{flex:1;height:39px;border:1px solid var(--borde);border-radius:var(--radio-sm);padding:0 12px;outline:0;font-size:12px;background:var(--fondo)}
 .chat-form input:focus{border-color:var(--cobalto);box-shadow:0 0 0 3px var(--cobalto-tinte);background:#fff}
-.api-docs{margin-top:16px;padding:0;overflow:hidden}
-.api-docs summary{cursor:pointer;padding:14px 16px;font-size:12.5px;font-weight:700;color:var(--marino)}
-.api-docs-body{padding:0 16px 16px}
 .fab{position:fixed;right:22px;bottom:22px;z-index:30;display:flex;align-items:center;gap:9px;height:46px;padding:0 17px;border:0;border-radius:24px;background:var(--cobalto);color:#fff;font-size:12px;font-weight:700;box-shadow:0 10px 28px rgba(0,71,171,.4)}
 .fab:hover{background:var(--cobalto-hover)}
 

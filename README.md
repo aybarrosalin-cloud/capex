@@ -318,39 +318,7 @@ Endpoints:
 
 ---
 
-## API para agentes de IA
-
-El sistema expone una API de solo lectura para que un agente externo (o el asistente integrado)
-consulte la información. Todas las rutas piden la cookie de sesión del sistema y aplican los
-permisos del rol en el servidor.
-
-| Método | Ruta | Para qué sirve |
-|---|---|---|
-| `GET` | `/api/agente/contexto` | Contexto completo: sistema, corte, políticas, esquema, proyectos, indicadores, diccionario y endpoints. |
-| `GET` | `/api/agente/esquema` | Tablas, columnas, políticas de datos y lista de endpoints. |
-| `GET` | `/api/agente/buscar?q=texto` | Búsqueda en proyectos, datos, fuentes, vacíos, discrepancias, indicadores y campos de ficha. |
-| `GET` | `/api/agente/proyecto/:codigo` | Expediente completo de un proyecto (ficha, cobertura, vacíos y discrepancias). |
-| `POST` | `/api/agente/preguntar` | Pregunta libre en español. Cuerpo: `{"pregunta":"¿Qué falta en PRY-2019-001?"}`. Usa Gemini sobre la cartera completa si está configurado; solo responde el ERP. |
-| `GET` | `/api/agente/estado` | Modelo gratuito, contexto de cartera completa y alcance ERP, sin exponer la clave. |
-
-Ejemplo con la sesión iniciada:
-
-```bash
-curl -c cookies.txt -H "Content-Type: application/json" \
-  -d "{\"email\":\"admin@capex.do\",\"password\":\"Capex2026!\"}" \
-  http://127.0.0.1:3000/api/login
-
-curl -b cookies.txt http://127.0.0.1:3000/api/agente/contexto
-
-curl -b cookies.txt -H "Content-Type: application/json" \
-  -d "{\"pregunta\":\"¿Cuál es la cobertura de la ficha?\"}" \
-  http://127.0.0.1:3000/api/agente/preguntar
-```
-
-El asistente integrado usa esas mismas rutas, así que lo que responde en pantalla es lo mismo
-que obtendría un agente externo.
-
-### Gemini como agente de IA (capa gratuita)
+## Gemini como agente de IA (capa gratuita)
 
 El asistente usa Gemini para redactar las respuestas en lenguaje más natural. El modelo por defecto
 es `gemini-3.5-flash-lite`, disponible en la capa gratuita de la API. Los datos y los permisos

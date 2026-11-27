@@ -3206,26 +3206,7 @@
         </form>
       </div>
 
-      <details class="api-docs">
-        <summary>API para conectar un agente de IA</summary>
-        <div class="api-docs-body">
-          <p class="hint">El asistente usa estas mismas rutas. Cualquier agente externo puede consultarlas con la cookie de sesión del sistema; los permisos por rol se aplican en el servidor.</p>
-          <div class="tabla-wrap" style="box-shadow:none;padding:0">
-            <table>
-              <thead><tr><th>Método</th><th>Ruta</th><th>Para qué sirve</th></tr></thead>
-              <tbody>
-                <tr><td><span class="chip">GET</span></td><td class="mono">/api/agente/contexto</td><td>Contexto completo: políticas, esquema, proyectos, indicadores y diccionario.</td></tr>
-                <tr><td><span class="chip">GET</span></td><td class="mono">/api/agente/esquema</td><td>Tablas, columnas, políticas de datos y lista de endpoints.</td></tr>
-                <tr><td><span class="chip">GET</span></td><td class="mono">/api/agente/buscar?q=texto</td><td>Búsqueda en proyectos, datos, fuentes, vacíos, discrepancias e indicadores.</td></tr>
-                <tr><td><span class="chip">GET</span></td><td class="mono">/api/agente/proyecto/:codigo</td><td>Expediente completo de un proyecto (ficha, vacíos, discrepancias).</td></tr>
-                <tr><td><span class="chip">POST</span></td><td class="mono">/api/agente/preguntar</td><td>Pregunta libre en español: <span class="mono">{"pregunta":"..."}</span>. Usa Gemini si hay clave configurada; si no, responde el motor local.</td></tr>
-                <tr><td><span class="chip">GET</span></td><td class="mono">/api/agente/estado</td><td>Indica si Gemini está activo, el modelo gratuito, el contexto de cartera completa y que solo responde el ERP. No expone la clave.</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="hint" style="margin-top:12px">Ejemplo: <span class="mono">curl -b cookies.txt http://127.0.0.1:3000/api/agente/contexto</span></p>
-        </div>
-      </details>`;
+`;
 
     renderChat();
     api("/api/agente/estado").then((e) => {
