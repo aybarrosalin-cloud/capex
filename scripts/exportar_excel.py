@@ -13,6 +13,7 @@ from openpyxl.chart.label import DataLabelList
 from openpyxl.formatting.rule import DataBarRule
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.properties import PageSetupProperties
 
 AZUL = "0047AB"
 AZUL_OSCURO = "003A8C"
@@ -28,11 +29,18 @@ ROJO = "B3261E"
 FILL_HEADER = PatternFill("solid", fgColor=AZUL)
 FILL_TITLE = PatternFill("solid", fgColor=AZUL_OSCURO)
 FILL_SUAVE = PatternFill("solid", fgColor=FONDO)
+FILL_BLANCO = PatternFill("solid", fgColor="FFFFFF")
 FILL_VERDE = PatternFill("solid", fgColor="E6F4EC")
 FILL_AMBAR = PatternFill("solid", fgColor="FDF3E2")
 FILL_ROJO = PatternFill("solid", fgColor="FBE9EA")
 
 BORDE = Border(bottom=Side(style="thin", color=LINEA))
+BORDE_TARJETA = Border(
+    left=Side(style="thin", color=LINEA),
+    right=Side(style="thin", color=LINEA),
+    top=Side(style="thin", color=LINEA),
+    bottom=Side(style="thin", color=LINEA),
+)
 FUENTE = "Calibri"
 
 
@@ -85,13 +93,16 @@ def titulo(ws, texto, subtitulo=None, ancho=8):
     c.font = Font(name=FUENTE, size=18, bold=True, color="FFFFFF")
     c.fill = FILL_TITLE
     c.alignment = Alignment(vertical="center", horizontal="left", indent=1)
-    ws.row_dimensions[1].height = 40
+    ws.row_dimensions[1].height = 44
     if subtitulo:
         ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=ancho)
         c2 = ws.cell(row=2, column=1, value=subtitulo)
         c2.font = Font(name=FUENTE, size=10, color=GRIS)
         c2.alignment = Alignment(vertical="center", horizontal="left", indent=1)
-        ws.row_dimensions[2].height = 20
+        ws.row_dimensions[2].height = 22
+    for col in range(1, ancho + 1):
+        ws.cell(row=3, column=col).fill = FILL_SUAVE
+    ws.row_dimensions[3].height = 6
 
 
 def encabezados(ws, fila, columnas):
@@ -99,25 +110,50 @@ def encabezados(ws, fila, columnas):
         c = ws.cell(row=fila, column=i, value=nombre)
         c.font = Font(name=FUENTE, size=10, bold=True, color="FFFFFF")
         c.fill = FILL_HEADER
-        c.alignment = Alignment(vertical="center", horizontal="left", wrap_text=True)
-    ws.row_dimensions[fila].height = 26
+        c.alignment = Alignment(vertical="center", horizontal="left", wrap_text=True, indent=1)
+        c.border = Border(bottom=Side(style="medium", color=AZUL_OSCURO))
+    ws.row_dimensions[fila].height = 28
 
 
 def fila_datos(ws, fila, valores, formatos=None, colores=None):
+    relleno = FILL_SUAVE if fila % 2 == 0 else FILL_BLANCO
     for i, valor in enumerate(valores, start=1):
         c = ws.cell(row=fila, column=i, value=valor)
         c.font = Font(name=FUENTE, size=10, color=TEXTO)
-        c.alignment = Alignment(vertical="top", horizontal="left", wrap_text=True)
+        es_numero = isinstance(valor, (int, float)) and not isinstance(valor, bool)
+        c.alignment = Alignment(
+            vertical="top",
+            horizontal="right" if es_numero else "left",
+            wrap_text=True,
+        )
         c.border = BORDE
+        c.fill = colores[i] if colores and i in colores else relleno
         if formatos and i in formatos:
             c.number_format = formatos[i]
-        if colores and i in colores:
-            c.fill = colores[i]
 
 
 def anchos(ws, valores):
     for i, ancho in enumerate(valores, start=1):
         ws.column_dimensions[get_column_letter(i)].width = ancho
+
+
+def preparar_impresion(ws, columnas, ultima=None):
+    ws.sheet_properties.tabColor = AZUL
+    ws.sheet_view.zoomScale = 90
+    ws.page_setup.orientation = "landscape"
+    ws.page_setup.fitToWidth = 1
+    ws.page_setup.fitToHeight = 0
+    if ws.sheet_properties.pageSetUpPr is None:
+        ws.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
+    else:
+        ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.print_options.horizontalCentered = True
+    ws.page_margins.left = 0.3
+    ws.page_margins.right = 0.3
+    ws.page_margins.top = 0.5
+    ws.page_margins.bottom = 0.5
+    if ultima:
+        ws.print_area = f"A1:{get_column_letter(columnas)}{ultima}"
 
 
 def hoja_tabla(wb, nombre, encabezado, filas, anchos_cols, formatos=None, payload=None):
@@ -130,6 +166,8 @@ def hoja_tabla(wb, nombre, encabezado, filas, anchos_cols, formatos=None, payloa
     ws.auto_filter.ref = f"A4:{get_column_letter(len(encabezado))}{4 + len(filas)}"
     anchos(ws, anchos_cols)
     ws.sheet_view.showGridLines = False
+    preparar_impresion(ws, len(encabezado), 4 + len(filas))
+    ws.print_title_rows = "1:4"
     return ws
 
 
@@ -137,60 +175,72 @@ def crear_resumen(wb, d):
     ws = wb.active
     ws.title = "Resumen"
     ws.sheet_view.showGridLines = False
-    titulo(ws, "Trazabilidad FUNCAPEX · Informe ejecutivo", subtitulo_payload(d), 6)
+    titulo(ws, "Trazabilidad FUNCAPEX · Informe ejecutivo", subtitulo_payload(d), 8)
 
     c = d["cobertura"]
     r = d["resumen"]
     kpis = [
-        ("Proyectos", r["proyectos"], "En cartera"),
-        ("Cobertura de ficha", c["pctLleno"] / 100, "Campos con dato"),
-        ("Verificado", c["pctVerificado"] / 100, "Campos verificados"),
-        ("Sin dato", c["sinDato"], f"De {c['total']} campos"),
-        ("Vacíos abiertos", r["vaciosAbiertos"], f"De {r['vacios']} registrados"),
-        ("Discrepancias abiertas", r["discrepanciasAbiertas"], f"De {r['discrepancias']} detectadas"),
-        ("Indicadores", r["indicadores"], f"{r['indicadoresCalculables']} calculables"),
-        ("Fuentes documentales", r["fuentes"], f"{r['datos']} datos cargados"),
+        ("Proyectos", r["proyectos"], "En cartera", AZUL),
+        ("Cobertura de ficha", c["pctLleno"] / 100, "Campos con dato", VERDE),
+        ("Verificado", c["pctVerificado"] / 100, "Campos verificados", CAPRI),
+        ("Sin dato", c["sinDato"], f"De {c['total']} campos", GRIS),
+        ("Vacíos abiertos", r["vaciosAbiertos"], f"De {r['vacios']} registrados", AMBAR),
+        ("Discrepancias abiertas", r["discrepanciasAbiertas"], f"De {r['discrepancias']} detectadas", ROJO),
+        ("Indicadores", r["indicadores"], f"{r['indicadoresCalculables']} calculables", VERDE),
+        ("Fuentes documentales", r["fuentes"], f"{r['datos']} datos cargados", AZUL),
     ]
-    fila = 4
-    for nombre, valor, detalle in kpis:
-        a = ws.cell(row=fila, column=1, value=nombre)
-        a.font = Font(name=FUENTE, size=10, color=GRIS)
-        a.fill = FILL_SUAVE
-        a.border = BORDE
-        b = ws.cell(row=fila, column=2, value=valor)
-        b.font = Font(name=FUENTE, size=16, bold=True, color=AZUL)
-        b.fill = FILL_SUAVE
-        b.border = BORDE
-        b.alignment = Alignment(horizontal="right")
+    for idx, (nombre, valor, detalle, color) in enumerate(kpis):
+        fila = 4 if idx < 4 else 6
+        base = 1 + (idx % 4) * 2
+        ws.merge_cells(start_row=fila, start_column=base, end_row=fila, end_column=base + 1)
+        etiqueta = ws.cell(row=fila, column=base, value=nombre.upper())
+        etiqueta.font = Font(name=FUENTE, size=9, bold=True, color=GRIS)
+        etiqueta.alignment = Alignment(vertical="center", horizontal="left", indent=1)
+        numero = ws.cell(row=fila + 1, column=base, value=valor)
+        numero.font = Font(name=FUENTE, size=20, bold=True, color=color)
+        numero.alignment = Alignment(vertical="center", horizontal="left", indent=1)
         if isinstance(valor, float):
-            b.number_format = "0 %"
-        cc = ws.cell(row=fila, column=3, value=detalle)
-        cc.font = Font(name=FUENTE, size=9, color=GRIS)
-        cc.fill = FILL_SUAVE
-        cc.border = BORDE
-        fila += 1
+            numero.number_format = "0 %"
+        detalle_celda = ws.cell(row=fila + 1, column=base + 1, value=detalle)
+        detalle_celda.font = Font(name=FUENTE, size=9, color=GRIS)
+        detalle_celda.alignment = Alignment(vertical="bottom", horizontal="right", indent=1)
+        for rr in (fila, fila + 1):
+            for cc in (base, base + 1):
+                ws.cell(row=rr, column=cc).fill = FILL_SUAVE
+                ws.cell(row=rr, column=cc).border = BORDE_TARJETA
+        ws.row_dimensions[fila].height = 18
+        ws.row_dimensions[fila + 1].height = 32
 
-    fila += 1
-    ws.cell(row=fila, column=1, value="Lectura del corte").font = Font(name=FUENTE, size=12, bold=True, color=TEXTO)
-    fila += 1
+    ws.row_dimensions[8].height = 10
+    cabecera = ws.cell(row=9, column=1, value="LECTURA DEL CORTE")
+    cabecera.font = Font(name=FUENTE, size=12, bold=True, color=AZUL_OSCURO)
+    for col in range(2, 9):
+        ws.cell(row=9, column=col).fill = FILL_SUAVE
+    ws.row_dimensions[9].height = 22
+
+    fila = 10
     lineas = [
         "Cobertura, vacíos, discrepancias, fuentes e indicadores salen de la base operativa; cada cifra conserva su origen.",
         f"La ficha operativa tiene {c['total']} campos: {c['verificados']} verificados, {c['estimados']} estimados y {c['sinDato']} sin dato (F01–F22). El detalle de campos está en la hoja Diccionario v1.",
-        f"Los proyectos con menor cobertura son: " + ", ".join(f"{p['codigo']} ({p['pct']} %)" for p in d["proyectosMenorCobertura"]) + ".",
+        "Los proyectos con menor cobertura son: " + ", ".join(f"{p['codigo']} ({p['pct']} %)" for p in d["proyectosMenorCobertura"]) + ".",
         f"Hay {r['vaciosAbiertos']} vacíos abiertos y {r['discrepanciasAbiertas']} discrepancias sin cerrar; cada vacío indica a quién preguntar.",
         "Inversión ejecutada sin dato en 14 de 17 proyectos: pedir el gasto por financiador antes de rendir cuentas.",
         "Los menores de edad solo se publican como totales agregados (Ley 172-13).",
         "Todo proyecto de Capex debe tener financiador o patrocinador identificado y cada dato debe tener fuente y ruta.",
     ]
     for linea in lineas:
-        ws.merge_cells(start_row=fila, start_column=1, end_row=fila, end_column=6)
-        celda = ws.cell(row=fila, column=1, value="• " + linea)
+        vineta = ws.cell(row=fila, column=1, value="•")
+        vineta.font = Font(name=FUENTE, size=12, bold=True, color=AZUL)
+        vineta.alignment = Alignment(vertical="center", horizontal="center")
+        ws.merge_cells(start_row=fila, start_column=2, end_row=fila, end_column=8)
+        celda = ws.cell(row=fila, column=2, value=linea)
         celda.font = Font(name=FUENTE, size=10, color=TEXTO)
-        celda.alignment = Alignment(wrap_text=True, vertical="top")
-        ws.row_dimensions[fila].height = 18
+        celda.alignment = Alignment(wrap_text=True, vertical="center")
+        ws.row_dimensions[fila].height = 26
         fila += 1
 
-    anchos(ws, [26, 16, 34, 14, 14, 14])
+    anchos(ws, [22, 14, 22, 14, 22, 14, 22, 14])
+    preparar_impresion(ws, 8, fila - 1)
     return ws
 
 
@@ -218,6 +268,7 @@ def crear_graficos(wb, d):
     doughnut.dataLabels = DataLabelList()
     doughnut.dataLabels.showVal = True
     doughnut.dataLabels.showPercent = True
+    doughnut.series[0].graphicalProperties.solidFill = CAPRI
     ws.add_chart(doughnut, "D4")
 
     # Barras por proyecto (más útil que una sola línea cuando se filtra la cartera).
@@ -240,6 +291,7 @@ def crear_graficos(wb, d):
         barras_cob.dataLabels = DataLabelList()
         barras_cob.dataLabels.showVal = True
         barras_cob.legend = None
+        barras_cob.series[0].graphicalProperties.solidFill = AZUL
         ws.add_chart(barras_cob, "N4")
 
     # Brechas por prioridad.
@@ -261,9 +313,11 @@ def crear_graficos(wb, d):
         barras_vacios.set_categories(cats)
         barras_vacios.dataLabels = DataLabelList()
         barras_vacios.dataLabels.showVal = True
+        barras_vacios.series[0].graphicalProperties.solidFill = AMBAR
         ws.add_chart(barras_vacios, "D42")
 
     anchos(ws, [18, 14, 4, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14])
+    preparar_impresion(ws, 14, 45)
     return ws
 
 
@@ -273,6 +327,7 @@ def crear_cartera(wb, d):
     for p in d["porProyecto"]:
         filas.append([p["codigo"], p["nombre"], p["linea"], p["tipo"], p["estado"], p["financiador"], p["dueno"], p["territorio"], p["inicio"], p["cierre"], p["pct"] / 100, p["verificados"], p["estimados"], p["sinDato"]])
     ws = hoja_tabla(wb, "Cartera", encabezado, filas, [13, 38, 20, 16, 46, 28, 28, 22, 12, 12, 12, 12, 12, 10], {11: "0 %"})
+    ws.sheet_properties.tabColor = VERDE
     ultima = 4 + len(filas)
     ws.conditional_formatting.add(f"K5:K{ultima}", DataBarRule(start_type="num", start_value=0, end_type="num", end_value=1, color=AZUL))
     for r in range(5, ultima + 1):
@@ -377,6 +432,10 @@ def main():
             [16, 46, 28, 24], payload=d,
         )
 
+    wb.properties.creator = "FUNCAPEX · Trazabilidad"
+    wb.properties.title = "Informe operativo de trazabilidad"
+    wb.properties.subject = "Datos operativos de la cartera de proyectos"
+    wb.active = 0
     wb.save(salida)
     print(f"Excel generado: {salida}")
 

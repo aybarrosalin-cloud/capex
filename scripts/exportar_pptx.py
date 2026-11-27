@@ -3,6 +3,7 @@
 """Genera una presentación ejecutiva desde el payload que envía la app."""
 from pptx import Presentation
 from pptx.dml.color import RGBColor
+from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import PP_ALIGN
 from pptx.util import Inches, Pt
 import json
@@ -85,8 +86,13 @@ def txt(slide, text, x, y, w, h, size=14, color=TEXTO, bold=False, align=PP_ALIG
     frame = box.text_frame
     frame.clear()
     frame.word_wrap = True
+    frame.margin_left = Inches(0.04)
+    frame.margin_right = Inches(0.04)
+    frame.margin_top = Inches(0.02)
+    frame.margin_bottom = Inches(0.02)
     p = frame.paragraphs[0]
     p.alignment = align
+    p.space_after = Pt(0)
     r = p.add_run()
     r.text = str(text if text is not None else '')
     r.font.size = Pt(size)
@@ -97,11 +103,27 @@ def txt(slide, text, x, y, w, h, size=14, color=TEXTO, bold=False, align=PP_ALIG
 
 
 def barra(slide, x, y, w, h, color):
-    shape = slide.shapes.add_shape(1, Inches(x), Inches(y), Inches(w), Inches(h))
+    shape = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
     shape.fill.solid()
     shape.fill.fore_color.rgb = color
     shape.line.fill.background()
     return shape
+
+
+def tarjeta(slide, x, y, w, h, color=COBALTO, relleno=BLANCO):
+    forma = slide.shapes.add_shape(
+        MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h)
+    )
+    forma.fill.solid()
+    forma.fill.fore_color.rgb = relleno
+    forma.line.color.rgb = BORDE
+    forma.line.width = Pt(0.75)
+    try:
+        forma.adjustments[0] = 0.06
+    except Exception:
+        pass
+    barra(slide, x + 0.02, y + 0.08, 0.06, max(0.1, h - 0.16), color)
+    return forma
 
 
 def fondo(slide):
@@ -118,10 +140,15 @@ def titulo(slide, titulo_texto, subtitulo_texto=''):
         txt(slide, subtitulo_texto, 0.78, 0.94, 11.4, 0.34, 12, SUAVE)
 
 
-def pie(slide, payload):
+def pie(slide, payload, numero=None):
     scope = payload.get('alcance', {})
-    txt(slide, 'FUNCAPEX · Capex · Data y Trazabilidad', 0.55, 7.12, 5, 0.22, 9, SUAVE)
-    txt(slide, scope.get('descripcion', '') or 'Capex Proyectos', 6.7, 7.12, 6, 0.22, 9, SUAVE, align=PP_ALIGN.RIGHT)
+    txt(slide, 'FUNCAPEX · Capex Proyectos · Data y Trazabilidad', 0.55, 7.12, 6.2, 0.22, 9, SUAVE)
+    if numero:
+        txt(slide, f'{numero:02d}', 12.55, 7.12, 0.32, 0.22, 9, SUAVE, align=PP_ALIGN.RIGHT)
+        scope_x, scope_w = 7.0, 5.4
+    else:
+        scope_x, scope_w = 6.7, 6.0
+    txt(slide, scope.get('descripcion', '') or 'Capex Proyectos', scope_x, 7.12, scope_w, 0.22, 9, SUAVE, align=PP_ALIGN.RIGHT)
 
 
 def normalizarItems(seccion):
@@ -140,19 +167,25 @@ def portada(prs, payload):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     fondo(slide)
     barra(slide, 0, 0, 13.333, 0.18, COBALTO)
-    txt(slide, 'FUNCAPEX  ·  CAPEX', 0.85, 0.75, 5, 0.3, 13, COBALTO, True)
-    txt(slide, payload.get('titulo') or 'Informe ejecutivo', 0.85, 1.45, 11.6, 0.85, 38, MARINO, True)
-    txt(slide, payload.get('subtitulo') or 'Recolección, trazabilidad y presentación de datos', 0.85, 2.45, 11.2, 0.45, 18, SUAVE)
+    barra(slide, 0, 0.18, 0.26, 7.32, MARINO)
+    txt(slide, 'FUNCAPEX  ·  CAPEX PROYECTOS', 1.0, 0.72, 6, 0.3, 13, COBALTO, True)
+    barra(slide, 1.0, 1.16, 1.1, 0.05, COBALTO)
+    txt(slide, payload.get('titulo') or 'Informe operativo de trazabilidad', 1.0, 1.42, 11.2, 0.9, 36, MARINO, True)
+    txt(slide, payload.get('subtitulo') or 'Datos operativos, cobertura, brechas y recorrido de cada fuente', 1.0, 2.4, 10.8, 0.4, 16, SUAVE)
     scope = payload.get('alcance', {})
-    txt(slide, scope.get('descripcion', '') or 'Capex Proyectos', 0.85, 3.15, 11, 0.35, 15, COBALTO, True)
-    txt(slide, payload.get('periodo', {}).get('descripcion', ''), 0.85, 3.55, 11, 0.3, 13, SUAVE)
+    txt(slide, scope.get('descripcion', '') or 'Capex Proyectos', 1.0, 3.16, 10.8, 0.35, 14, COBALTO, True)
+    txt(slide, payload.get('periodo', {}).get('descripcion', ''), 1.0, 3.55, 10.8, 0.3, 12, SUAVE)
     for i, kpi in enumerate(payload.get('kpis', [])[:4]):
-        x = 0.85 + i * 3.0
-        barra(slide, x, 4.35, 2.75, 1.2, BLANCO)
-        txt(slide, str(kpi.get('valor', '')), x + 0.2, 4.5, 2.4, 0.5, 27, rgb(kpi.get('color'), COBALTO), True)
-        txt(slide, str(kpi.get('etiqueta', '')), x + 0.2, 5.05, 2.4, 0.35, 11, SUAVE)
-    txt(slide, payload.get('generado', ''), 0.85, 6.6, 8, 0.3, 11, SUAVE)
-    txt(slide, 'Uso interno · Datos de proyectos FUNCAPEX', 0.85, 6.95, 8, 0.25, 10, SUAVE)
+        x = 1.0 + i * 2.85
+        color = rgb(kpi.get('color'), COBALTO)
+        tarjeta(slide, x, 4.32, 2.58, 1.28, color)
+        txt(slide, str(kpi.get('valor', '')), x + 0.24, 4.46, 2.12, 0.5, 25, color, True)
+        txt(slide, str(kpi.get('etiqueta', '')), x + 0.24, 5.04, 2.12, 0.34, 10.5, SUAVE)
+    barra(slide, 1.0, 6.2, 11.2, 0.02, BORDE)
+    fecha = str(payload.get('generado', ''))[:10]
+    txt(slide, f'Generado: {fecha}', 1.0, 6.42, 5, 0.28, 10, SUAVE)
+    txt(slide, 'Uso interno · Datos de proyectos FUNCAPEX', 7.0, 6.42, 5.2, 0.28, 10, SUAVE, align=PP_ALIGN.RIGHT)
+    pie(slide, payload, len(prs.slides))
 
 
 def resumen(prs, payload):
@@ -161,13 +194,13 @@ def resumen(prs, payload):
     kpis = payload.get('kpis', [])[:6]
     for i, kpi in enumerate(kpis):
         col, row = i % 3, i // 3
-        x, y = 0.55 + col * 4.12, 1.55 + row * 1.5
-        barra(slide, x, y, 3.9, 1.25, BLANCO)
-        barra(slide, x, y, 0.07, 1.25, rgb(kpi.get('color'), COBALTO))
-        txt(slide, str(kpi.get('valor', '')), x + 0.25, y + 0.14, 3.4, 0.55, 26, rgb(kpi.get('color'), COBALTO), True)
-        txt(slide, str(kpi.get('etiqueta', '')), x + 0.25, y + 0.75, 3.4, 0.35, 11, SUAVE)
-    txt(slide, 'Hallazgos', 0.55, 4.8, 3, 0.3, 17, MARINO, True)
-    scope = payload.get('alcance', {})
+        x, y = 0.55 + col * 4.12, 1.48 + row * 1.42
+        color = rgb(kpi.get('color'), COBALTO)
+        tarjeta(slide, x, y, 3.9, 1.24, color)
+        txt(slide, str(kpi.get('valor', '')), x + 0.28, y + 0.15, 3.3, 0.52, 25, color, True)
+        txt(slide, str(kpi.get('etiqueta', '')), x + 0.28, y + 0.76, 3.3, 0.32, 11, SUAVE)
+    txt(slide, 'Hallazgos', 0.55, 4.56, 3, 0.3, 17, MARINO, True)
+    barra(slide, 1.65, 4.79, 10.9, 0.02, BORDE)
     notas = [
         'La cobertura, las brechas, las fuentes y los indicadores vienen de la base operativa de la aplicación.',
         'La trazabilidad conecta fuentes, datos, ficha, validación e indicadores.',
@@ -177,7 +210,7 @@ def resumen(prs, payload):
     for i, nota in enumerate(notas):
         barra(slide, 0.55, 5.2 + i * 0.42, 0.08, 0.08, COBALTO)
         txt(slide, '• ' + nota, 0.78, 5.13 + i * 0.42, 11.8, 0.32, 12, TEXTO)
-    pie(slide, payload)
+    pie(slide, payload, len(prs.slides))
 
 
 def seccion_slide(prs, payload, seccion):
@@ -189,14 +222,17 @@ def seccion_slide(prs, payload, seccion):
         if cols:
             x0, y0, rowh = 0.55, 1.5, 0.35
             widths = [min(2.6, max(1.3, 12.2 / len(cols))) for _ in cols]
+            total_w = sum(widths)
+            filas = min(len(items), 12)
+            tarjeta(slide, x0 - 0.12, y0 - 0.1, total_w + 0.24, rowh * (1 + filas) + 0.2, COBALTO)
             for j, col in enumerate(cols):
                 x = x0 + sum(widths[:j])
-                barra(slide, x, y0, widths[j] - 0.05, rowh, COBALTO)
-                txt(slide, str(col).replace('_', ' ').upper(), x + 0.1, y0 + 0.07, widths[j] - 0.2, 0.22, 10, BLANCO, True)
+                barra(slide, x, y0, widths[j] - 0.05, rowh, MARINO)
+                txt(slide, str(col).replace('_', ' ').upper(), x + 0.1, y0 + 0.07, widths[j] - 0.2, 0.22, 9.5, BLANCO, True)
             for i, item in enumerate(items[:12]):
                 y = y0 + rowh + i * rowh
-                if i % 2 == 0:
-                    barra(slide, x0, y, sum(widths), rowh, BLANCO)
+                barra(slide, x0, y, total_w, rowh, FONDO if i % 2 == 0 else BLANCO)
+                barra(slide, x0, y + rowh - 0.01, total_w, 0.01, BORDE)
                 for j, col in enumerate(cols):
                     x = x0 + sum(widths[:j])
                     valor = item.get(col, '')
@@ -204,33 +240,48 @@ def seccion_slide(prs, payload, seccion):
                         valor = ', '.join(str(v) for v in valor) if isinstance(valor, list) else valor.get('valor', '')
                     txt(slide, str(valor)[:48], x + 0.1, y + 0.07, widths[j] - 0.2, 0.22, 9, TEXTO)
         else:
+            filas = min(len(items), 12)
+            tarjeta(slide, 0.55, 1.5, 12.2, filas * 0.42 + 0.25, COBALTO)
             for i, item in enumerate(items[:12]):
-                txt(slide, '• ' + str(item), 0.7, 1.6 + i * 0.42, 11.8, 0.3, 12, TEXTO)
+                barra(slide, 0.78, 1.66 + i * 0.42, 0.08, 0.08, COBALTO)
+                txt(slide, str(item), 1.02, 1.58 + i * 0.42, 11.4, 0.3, 12, TEXTO)
     elif seccion.get('kpis'):
         for i, kpi in enumerate(seccion['kpis'][:6]):
             x, y = 0.55 + (i % 3) * 4.12, 1.6 + (i // 3) * 1.4
-            barra(slide, x, y, 3.9, 1.15, BLANCO)
-            txt(slide, str(kpi.get('valor', '')), x + 0.2, y + 0.15, 3.5, 0.5, 24, rgb(kpi.get('color'), COBALTO), True)
-            txt(slide, str(kpi.get('etiqueta', '')), x + 0.2, y + 0.7, 3.5, 0.3, 11, SUAVE)
+            color = rgb(kpi.get('color'), COBALTO)
+            tarjeta(slide, x, y, 3.9, 1.15, color)
+            txt(slide, str(kpi.get('valor', '')), x + 0.24, y + 0.15, 3.4, 0.5, 24, color, True)
+            txt(slide, str(kpi.get('etiqueta', '')), x + 0.24, y + 0.7, 3.4, 0.3, 11, SUAVE)
+    barra(slide, 0.55, 6.58, 12.2, 0.02, BORDE)
     txt(slide, nota or 'Información derivada de la base de datos de Capex.', 0.55, 6.65, 12, 0.3, 10, SUAVE)
-    pie(slide, payload)
+    pie(slide, payload, len(prs.slides))
 
 
 def cierre(prs, payload):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     fondo(slide)
     barra(slide, 0, 0, 13.333, 0.18, COBALTO)
-    txt(slide, 'Criterios y próximos pasos', 0.85, 0.8, 11, 0.5, 28, MARINO, True)
+    barra(slide, 0, 0.18, 0.26, 7.32, MARINO)
+    txt(slide, 'Criterios y próximos pasos', 1.0, 0.72, 11, 0.5, 28, MARINO, True)
+    barra(slide, 1.0, 1.32, 1.1, 0.05, COBALTO)
+    txt(slide, 'Acciones para cerrar brechas y sostener la trazabilidad', 1.0, 1.46, 10.8, 0.32, 13, SUAVE)
     puntos = [
         'Atender los vacíos abiertos con responsable, prioridad y fecha definidos.',
         'Registrar la inversión ejecutada con su financiador en cada proyecto.',
         'Verificar los campos marcados como estimados o sin dato y cerrar las discrepancias abiertas.',
         'Usar el mapa de trazabilidad para auditar el recorrido de cada dato.',
     ]
+    colores = [COBALTO, VERDE, NARANJA, MARINO]
     for i, punto in enumerate(puntos):
-        barra(slide, 0.9, 2.0 + i * 0.8, 0.1, 0.1, COBALTO)
-        txt(slide, punto, 1.2, 1.9 + i * 0.8, 11.2, 0.4, 14, TEXTO)
-    pie(slide, payload)
+        x = 1.0 + (i % 2) * 5.75
+        y = 1.95 + (i // 2) * 1.85
+        color = colores[i]
+        tarjeta(slide, x, y, 5.4, 1.5, color)
+        txt(slide, f'{i + 1:02d}', x + 0.26, y + 0.2, 0.55, 0.38, 16, color, True)
+        txt(slide, punto, x + 0.92, y + 0.18, 4.2, 1.1, 13, TEXTO)
+    barra(slide, 1.0, 6.05, 11.2, 0.02, BORDE)
+    txt(slide, 'Cada cifra conserva su origen, responsable y nivel de confianza.', 1.0, 6.25, 11.2, 0.3, 11, SUAVE)
+    pie(slide, payload, len(prs.slides))
 
 
 def main():
