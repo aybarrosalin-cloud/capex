@@ -3219,7 +3219,7 @@
                 <tr><td><span class="chip">GET</span></td><td class="mono">/api/agente/buscar?q=texto</td><td>Búsqueda en proyectos, datos, fuentes, vacíos, discrepancias e indicadores.</td></tr>
                 <tr><td><span class="chip">GET</span></td><td class="mono">/api/agente/proyecto/:codigo</td><td>Expediente completo de un proyecto (ficha, vacíos, discrepancias).</td></tr>
                 <tr><td><span class="chip">POST</span></td><td class="mono">/api/agente/preguntar</td><td>Pregunta libre en español: <span class="mono">{"pregunta":"..."}</span>. Usa Gemini si hay clave configurada; si no, responde el motor local.</td></tr>
-                <tr><td><span class="chip">GET</span></td><td class="mono">/api/agente/estado</td><td>Indica si Gemini está activo y qué modelo usa. No expone la clave.</td></tr>
+                <tr><td><span class="chip">GET</span></td><td class="mono">/api/agente/estado</td><td>Indica si Gemini está activo, el modelo gratuito, el contexto de cartera completa y que solo responde el ERP. No expone la clave.</td></tr>
               </tbody>
             </table>
           </div>
@@ -3230,7 +3230,10 @@
     renderChat();
     api("/api/agente/estado").then((e) => {
       const badge = $("#chat-proveedor");
-      if (badge && e?.habilitado) badge.textContent = e.modelo ? `Gemini · ${e.modelo}` : "Gemini";
+      if (badge && e?.habilitado) {
+        badge.textContent = e.modelo ? `Gemini · ${e.modelo}` : "Gemini";
+        badge.title = `${e.contexto || "cartera completa"} · ${e.alcance || "solo ERP de FUNCAPEX"}`;
+      }
     }).catch(() => { /* el asistente local sigue funcionando */ });
     $("#chat-form").addEventListener("submit", (e) => {
       e.preventDefault();

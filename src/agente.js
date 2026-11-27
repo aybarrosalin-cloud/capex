@@ -198,6 +198,177 @@ export function contexto() {
   };
 }
 
+export const RESPUESTA_FUERA_DE_ERP = "Solo respondo sobre el ERP de FUNCAPEX. Pregunta por proyectos, ficha, fuentes, vacíos, discrepancias, indicadores o informes.";
+
+const TERMINOS_ERP = [
+  "erp", "funcapex", "capex", "proyecto", "proyectos", "ficha", "campo", "campos",
+  "dato", "datos", "fuente", "fuentes", "vacio", "vacos", "vacia", "vacios",
+  "discrepancia", "discrepancias", "indicador", "indicadores", "cobertura",
+  "financiador", "patrocinador", "responsable", "dueno", "registro", "validacion",
+  "auditoria", "usuario", "usuarios", "rol", "roles", "permiso", "permisos",
+  "informe", "informes", "reporte", "reportes", "exportar", "excel", "powerpoint",
+  "diapositiva", "business central", "linea", "territorio", "estado", "resumen",
+  "seguimiento", "trazabilidad", "mapa", "diccionario", "menores", "ley 172",
+  "corte", "periodo", "inversion", "meta", "formula", "ruta", "confianza",
+  "sin dato", "verificado", "estimado", "cartera", "hallazgo", "decision",
+  "calidad", "interpretar", "lectura", "kpi", "hola", "ayuda", "asistente",
+];
+
+/** Filtro de alcance: el asistente no atiende temas ajenos al ERP. */
+export function esDelERP(pregunta) {
+  const q = normalizar(pregunta);
+  if (!q) return false;
+  if (TERMINOS_ERP.some((t) => q.includes(t))) return true;
+  const proyectos = db.prepare("SELECT codigo_del_proyecto, nombre_del_proyecto, otros_nombres FROM proyectos").all();
+  return proyectos.some((p) =>
+    [p.codigo_del_proyecto, p.nombre_del_proyecto, p.otros_nombres]
+      .some((valor) => valor && q.includes(normalizar(valor)))
+  );
+}
+
+function agruparPorProyecto(filas) {
+  const mapa = new Map();
+  for (const fila of filas) {
+    const clave = String(fila.n_o);
+    if (!mapa.has(clave)) mapa.set(clave, []);
+    mapa.get(clave).push(fila);
+  }
+  return mapa;
+}
+
+/** Instantánea completa y filtrada por rol para que Gemini conozca todo el ERP. */
+export function contextoCompleto(user = null) {
+  const base = contexto();
+  const cobertura = new Map(coberturaPorProyecto().map((c) => [String(c.n_o), c]));
+  const campos = agruparPorProyecto(db.prepare("SELECT n_o, campo, nombre_del_campo, valor, fuente, ruta, confianza, nota FROM campos_ficha ORDER BY n_o, campo").all());
+  const datos = agruparPorProyecto(db.prepare("SELECT n_o, componente, dato, valor, unidad, periodo, fuente, confianza FROM datos ORDER BY n_o, dato").all());
+  const vacios = agruparPorProyecto(db.prepare("SELECT n_o, que_falta, preguntar_a, prioridad, estado FROM vacios ORDER BY n_o, id").all());
+  const discrepancias = agruparPorProyecto(db.prepare("SELECT n_o, dato, fuente_1, valor_1, fuente_2, valor_2, estado FROM discrepancias ORDER BY n_o, id").all());
+
+  const proyectos = db.prepare("SELECT * FROM proyectos ORDER BY CAST(n_o AS INTEGER)").all().map((p) => {
+    const clave = String(p.n_o);
+    const c = cobertura.get(clave);
+    return {
+      codigo: p.codigo_del_proyecto,
+      nombre: p.nombre_del_proyecto,
+      linea: p.linea || "Sin dato",
+      tipo: p.tipo_de_proyecto || "Sin dato",
+      estado: recorte(p.estado, 240) || "Sin dato",
+      financiador: p.financiador_o_patrocinador || "Sin dato",
+      aliados: recorte(p.aliados, 220) || "Sin dato",
+      responsableCapex: p.responsable_en_capex || "Sin dato",
+      duenoDatos: p.preguntar_a_dueno_de_datos || "Sin dato",
+      territorio: p.territorio_o_sede || "Sin dato",
+      inicio: p.fecha_de_inicio || "Sin dato",
+      cierre: p.fecha_de_cierre || "Sin dato",
+      inversionAprobada: p.inversion_aprobada || "Sin dato",
+      inversionEjecutada: p.inversion_ejecutada || "Sin dato",
+      cobertura: c ? { pct: c.pct, verificados: c.verificados, estimados: c.estimados, sinDato: c.sinDato, total: c.total } : null,
+      campos: (campos.get(clave) || []).map((x) => ({
+        id: x.campo,
+        nombre: x.nombre_del_campo || "",
+        valor: recorte(x.valor, 400) || "Sin dato",
+        fuente: recorte(x.fuente, 220) || "Sin dato",
+        ruta: recorte(x.ruta, 180) || "Sin dato",
+        confianza: x.confianza || "Sin dato",
+        nota: recorte(x.nota, 180) || "",
+      })),
+      datos: (datos.get(clave) || []).map((d) => ({
+        dato: recorte(d.dato, 180),
+        valor: recorte(d.valor, 240) || "Sin dato",
+        unidad: d.unidad || "Sin dato",
+        periodo: d.periodo || "Sin dato",
+        componente: recorte(d.componente, 120) || "Sin dato",
+        fuente: recorte(d.fuente, 180) || "Sin dato",
+        confianza: d.confianza || "Sin dato",
+      })),
+      vacios: (vacios.get(clave) || []).map((v) => ({
+        queFalta: recorte(v.que_falta, 180),
+        preguntarA: v.preguntar_a || "Sin dato",
+        prioridad: v.prioridad || "Sin dato",
+        estado: v.estado || "Abierto",
+      })),
+      discrepancias: (discrepancias.get(clave) || []).map((d) => ({
+        dato: recorte(d.dato, 180),
+        fuente1: recorte(d.fuente_1, 160),
+        valor1: recorte(d.valor_1, 180),
+        fuente2: recorte(d.fuente_2, 160),
+        valor2: recorte(d.valor_2, 180),
+        estado: d.estado || "Abierta",
+      })),
+    };
+  });
+
+  const salida = {
+    sistema: base.sistema,
+    corte: base.corte,
+    alcance: "ERP de FUNCAPEX: cartera completa, ficha de 22 campos, datos operativos, fuentes, vacíos, discrepancias, indicadores y diccionario.",
+    politicas: base.politicas,
+    resumen: base.resumen,
+    proyectos,
+    fuentes: db.prepare("SELECT id, archivo_o_fuente, formato, ruta, n_o_proyectos, proyectos, que_aporta, periodo, confiabilidad FROM fuentes ORDER BY id").all().map((f) => ({
+      id: f.id,
+      archivo: recorte(f.archivo_o_fuente, 200),
+      formato: f.formato || "Sin dato",
+      ruta: recorte(f.ruta, 180),
+      proyectos: recorte(f.proyectos, 160),
+      aporta: recorte(f.que_aporta, 220),
+      periodo: f.periodo || "Sin dato",
+      confiabilidad: f.confiabilidad || "Sin dato",
+    })),
+    indicadores: db.prepare("SELECT id, indicador, nivel, prioridad, pregunta, formula, numerador, denominador, unidad, fuente_campos, fuente_documental, frecuencia, dueno, linea_base_21_oct_2026, meta_2027, estado_dato, decision_pendiente FROM indicadores ORDER BY id").all().map((i) => ({
+      id: i.id,
+      indicador: i.indicador,
+      pregunta: recorte(i.pregunta, 200),
+      formula: recorte(i.formula, 260),
+      unidad: i.unidad || "Sin dato",
+      lineaBase: recorte(i.linea_base_21_oct_2026, 220) || "Sin dato",
+      meta2027: recorte(i.meta_2027, 220) || "Sin dato",
+      dueno: i.dueno || "Sin dato",
+      estado: i.estado_dato || "Sin dato",
+      decisionPendiente: recorte(i.decision_pendiente, 200) || "",
+    })),
+    diccionario: db.prepare("SELECT id, campo, definicion, tipo, obligatorio, fuente, responsable, sensible, equivalente_en_business_central, ejemplo FROM diccionario ORDER BY id").all().map((d) => ({
+      id: d.id,
+      campo: d.campo,
+      definicion: recorte(d.definicion, 260),
+      tipo: d.tipo || "Sin dato",
+      obligatorio: d.obligatorio || "No",
+      responsable: d.responsable || "Sin dato",
+      sensible: d.sensible || "No",
+      equivalenteBusinessCentral: d.equivalente_en_business_central || "Sin dato",
+    })),
+    auxiliares: db.prepare("SELECT id, campo, definicion, obligatorio, responsable, ejemplo, para_que FROM auxiliares ORDER BY id").all().map((a) => ({
+      id: a.id,
+      campo: a.campo,
+      definicion: recorte(a.definicion, 260),
+      responsable: a.responsable || "Sin dato",
+      paraQue: recorte(a.para_que, 220) || "",
+    })),
+  };
+
+  if (puede(user?.rol, "ver_auditoria")) {
+    salida.auditoria = db.prepare("SELECT fecha, usuario, accion, entidad, entidad_id, detalle FROM auditoria ORDER BY id DESC LIMIT 50").all().map((a) => ({
+      fecha: a.fecha,
+      usuario: a.usuario || "Sin dato",
+      accion: a.accion,
+      entidad: a.entidad || "",
+      entidadId: a.entidad_id || "",
+      detalle: recorte(a.detalle, 180),
+    }));
+  }
+  if (puede(user?.rol, "gestionar_usuarios")) {
+    salida.usuarios = db.prepare("SELECT nombre, email, rol, activo FROM usuarios ORDER BY id").all().map((u) => ({
+      nombre: u.nombre,
+      email: u.email,
+      rol: u.rol,
+      activo: Boolean(u.activo),
+    }));
+  }
+
+  return salida;
+}
+
 export function buscar(consulta) {
   const q = normalizar(consulta);
   if (q.length < 2) return { consulta, grupos: [] };

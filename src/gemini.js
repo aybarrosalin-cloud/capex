@@ -1,32 +1,35 @@
-// Integración opcional con Gemini. La clave se lee solo en el servidor desde .env.
-// El asistente local sigue siendo la fuente de los datos y de los permisos;
-// Gemini solo reescribe esa respuesta verificada en lenguaje más claro.
+// Integración opcional con Gemini (modelo de capa gratuita). La clave se lee solo
+// en el servidor desde .env. El asistente local decide datos y permisos; Gemini
+// solo redacta una respuesta verificada usando la instantánea completa del ERP.
 import { loadEnv } from "./env.js";
+import { contextoCompleto, esDelERP, RESPUESTA_FUERA_DE_ERP } from "./agente.js";
 
 loadEnv();
 
-const MODELO_POR_DEFECTO = "gemini-4-hydrogen";
+const MODELO_POR_DEFECTO = "gemini-3.5-flash-lite";
 const ENDPOINT = process.env.GEMINI_ENDPOINT || "https://generativelanguage.googleapis.com/v1beta/interactions";
 const REVISION = "2026-05-20";
 const TERMINOS_PROHIBIDOS = /\b(piloto|pilotos|tanda|tandas)\b/i;
 const MENSAJE_PERMISO = "Tu rol no puede hacer esto";
 
 const INSTRUCCIONES = [
-  "Eres el asistente de datos de FUNCAPEX. Respondes siempre en español, de forma clara y breve.",
-  "Trabajas únicamente con el bloque CONTEXTO VERIFICADO que te envía el sistema. Ese bloque ya fue filtrado según el rol del usuario.",
+  "Eres el asistente del ERP de FUNCAPEX. Respondes siempre en español, de forma clara y breve.",
+  "Solo atiendes asuntos de este ERP: cartera de proyectos, ficha de campos, datos operativos, fuentes, vacíos, discrepancias, indicadores, diccionario, roles, auditoría cuando el rol lo permite, informes y exportación.",
+  "Si la pregunta no está relacionada con ese ERP, devuelve exactamente como respuesta: «" + RESPUESTA_FUERA_DE_ERP + "». No agregues nada más.",
+  "Trabajas únicamente con el bloque CONTEXTO VERIFICADO que te envía el sistema. Contiene todos los proyectos y está filtrado según el rol del usuario.",
   "No inventes cifras, nombres, fechas, fuentes ni proyectos. Si el contexto no contiene el dato, dilo explícitamente.",
   "No mezcles cifras del entregable con cifras operativas en una sola métrica; si aparecen, distingue su origen.",
   "Reglas obligatorias: un campo sin valor se marca «Sin dato» y se dice a quién preguntar; los menores solo se publican como totales agregados (Ley 172-13); todo capex lleva financiador.",
   "No uses las palabras 'piloto', 'pilotos', 'tanda' ni 'tandas'.",
   `Si el contexto contiene «${MENSAJE_PERMISO}», devuelve exactamente ese mensaje como respuesta y no agregues nada más.`,
-  "Devuelve un objeto JSON con: respuesta (cadena) y sugerencias (arreglo de 3 a 4 preguntas cortas en español).",
+  "Devuelve un objeto JSON con: respuesta (cadena) y sugerencias (arreglo de 3 a 4 preguntas cortas, todas sobre el ERP).",
 ].join("\n");
 
 const ESQUEMA = {
   type: "object",
   properties: {
     respuesta: { type: "string", description: "Respuesta clara al usuario, sin cambiar ningún dato del contexto." },
-    sugerencias: { type: "array", items: { type: "string" }, description: "Preguntas sugeridas para continuar." },
+    sugerencias: { type: "array", items: { type: "string" }, description: "Preguntas sobre el ERP para continuar." },
   },
   required: ["respuesta", "sugerencias"],
 };
@@ -38,6 +41,8 @@ export function estadoGemini() {
     habilitado: Boolean(clave),
     proveedor: "Gemini",
     modelo: String(process.env.GEMINI_MODEL || MODELO_POR_DEFECTO).trim(),
+    contexto: "cartera completa",
+    alcance: "solo ERP de FUNCAPEX",
   };
 }
 
@@ -46,23 +51,17 @@ function recorte(valor, max = 240) {
   return texto.length > max ? texto.slice(0, max - 1).trimEnd() + "…" : texto;
 }
 
-/** Reduce el tamaño del contexto sin perder los datos que sustentan la respuesta. */
-function podar(valor, filas = 10, texto = 240, nivel = 0) {
-  if (valor === null || valor === undefined) return null;
-  if (typeof valor === "string") return recorte(valor, texto);
-  if (typeof valor === "number" || typeof valor === "boolean") return valor;
-  if (Array.isArray(valor)) {
-    return valor.slice(0, filas).map((v) => podar(v, Math.min(filas, 6), Math.round(texto / 2), nivel + 1));
-  }
-  if (typeof valor === "object") {
-    if (nivel > 4) return "[detalle omitido]";
-    const salida = {};
-    for (const [clave, v] of Object.entries(valor).slice(0, 14)) {
-      salida[clave] = podar(v, filas, texto, nivel + 1);
-    }
-    return salida;
-  }
-  return recorte(valor, texto);
+function numerosDe(texto) {
+  return new Set(
+    (String(texto).match(/\d+(?:[.,]\d+)?/g) || []).map((n) => n.replace(",", "."))
+  );
+}
+
+/** Evita que el modelo introduzca cifras que no están en la respuesta verificada. */
+function validarCifras(texto, textoVerificado) {
+  const permitidos = numerosDe(textoVerificado);
+  const inventados = [...numerosDe(texto)].filter((n) => !permitidos.has(n));
+  if (inventados.length) throw new Error(`Gemini introdujo cifras no verificadas: ${inventados.slice(0, 5).join(", ")}`);
 }
 
 function textoDe(payload) {
@@ -98,39 +97,53 @@ function parsearRespuesta(texto) {
 }
 
 /**
- * Reescribe con Gemini una respuesta ya calculada por el motor local.
- * Si falla, el servidor usa la respuesta local sin exponer el error al navegador.
+ * Redacta con Gemini una respuesta ya calculada por el motor local, con la
+ * instantánea completa del ERP como contexto. Si falla, el servidor usa la
+ * respuesta local sin exponer el error al navegador.
  */
 export async function responderConGemini({ pregunta, local, user }) {
   const estado = estadoGemini();
   if (!estado.habilitado) throw new Error("Gemini no está configurado");
 
+  if (!esDelERP(pregunta)) {
+    return {
+      respuesta: RESPUESTA_FUERA_DE_ERP,
+      sugerencias: [
+        "¿Cuántos proyectos hay?",
+        "¿Cuál es la cobertura de la ficha?",
+        "¿Qué vacíos hay y a quién preguntar?",
+      ],
+      intencion: "fuera_de_erp",
+      proveedor: "local",
+      fueraDeErp: true,
+    };
+  }
+
+  const instantanea = contextoCompleto(user);
   const contextoVerificado = {
     pregunta: recorte(pregunta, 600),
-    corte: local.corte || "",
     intencion: local.intencion || "",
     respuestaDelSistema: recorte(local.respuesta || "", 4000),
-    datos: local.datos ? podar(local.datos) : null,
-    tabla: local.tabla ? podar(local.tabla, 12, 200) : null,
-    fuentes: local.fuentes ? podar(local.fuentes, 8, 200) : null,
-    enlaces: local.enlaces ? podar(local.enlaces, 5, 160) : null,
-    rol: user?.rol || "Sin rol",
     sugerenciasDelSistema: local.sugerencias || [],
+    rol: user?.rol || "Sin rol",
+    instantaneaDelERP: instantanea,
   };
+  const textoVerificado = JSON.stringify(contextoVerificado);
 
   const cuerpo = {
     model: estado.modelo,
     input: [
-      "Reescribe la respuesta verificada del sistema en lenguaje claro para el usuario.",
-      "Mantén todas las cifras, códigos, nombres y fuentes exactamente como aparecen.",
+      "Eres el asistente del ERP de FUNCAPEX. Solo respondes sobre ese ERP.",
+      "Tienes la instantánea completa con los " + instantanea.proyectos.length + " proyectos, sus fichas, datos, fuentes, vacíos, discrepancias, indicadores y diccionario.",
       "Pregunta del usuario:",
       recorte(pregunta, 600),
       "CONTEXTO VERIFICADO:",
-      JSON.stringify(contextoVerificado, null, 2),
+      textoVerificado,
+      "Devuelve solo el JSON solicitado.",
     ].join("\n\n"),
     system_instruction: INSTRUCCIONES,
     response_format: { type: "text", mime_type: "application/json", schema: ESQUEMA },
-    generation_config: { max_output_tokens: 1200 },
+    generation_config: { max_output_tokens: 1000, thinking_level: "low" },
     store: false,
   };
 
@@ -167,6 +180,7 @@ export async function responderConGemini({ pregunta, local, user }) {
   if (TERMINOS_PROHIBIDOS.test(respuesta) || sugerencias.some((s) => TERMINOS_PROHIBIDOS.test(s))) {
     throw new Error("Gemini devolvió terminología no permitida");
   }
+  validarCifras([respuesta, ...sugerencias].join("\n"), textoVerificado);
 
   return {
     respuesta,

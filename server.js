@@ -10,7 +10,7 @@ import { COOKIE, login, logout, userFromRequest, requireAuth, puede, publicUser,
 import { informeCompleto, datosParaExportar, opcionesExportar, CORTE } from "./src/informes.js";
 import { diccionarioV1, decisionesEstrategicas } from "./src/entregable.js";
 import { construirGrafo, construirSeguimiento, opcionesGrafo } from "./src/trazabilidad.js";
-import { contexto, buscar, preguntar, proyectoDossier } from "./src/agente.js";
+import { contexto, buscar, preguntar, proyectoDossier, esDelERP, RESPUESTA_FUERA_DE_ERP } from "./src/agente.js";
 import { estadoGemini, responderConGemini } from "./src/gemini.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -504,6 +504,20 @@ app.post("/api/agente/preguntar", requireAuth(), async (req, res) => {
   const pregunta = String(req.body?.pregunta || "").slice(0, 600);
   const local = preguntar(pregunta, req.user);
   const base = { pregunta, corte: CORTE, ...local, proveedor: "local" };
+
+  // Alcance estricto: temas ajenos al ERP no se redactan con Gemini.
+  if (!esDelERP(pregunta)) {
+    return res.json({
+      ...base,
+      intencion: "fuera_de_erp",
+      respuesta: RESPUESTA_FUERA_DE_ERP,
+      sugerencias: [
+        "¿Cuántos proyectos hay?",
+        "¿Cuál es la cobertura de la ficha?",
+        "¿Qué vacíos hay y a quién preguntar?",
+      ],
+    });
+  }
 
   // Los permisos y los datos los decide siempre el motor local. Gemini no se
   // llama cuando hay un rechazo por rol ni cuando no hay texto que reescribir.

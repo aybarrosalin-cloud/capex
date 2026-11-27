@@ -330,8 +330,8 @@ permisos del rol en el servidor.
 | `GET` | `/api/agente/esquema` | Tablas, columnas, políticas de datos y lista de endpoints. |
 | `GET` | `/api/agente/buscar?q=texto` | Búsqueda en proyectos, datos, fuentes, vacíos, discrepancias, indicadores y campos de ficha. |
 | `GET` | `/api/agente/proyecto/:codigo` | Expediente completo de un proyecto (ficha, cobertura, vacíos y discrepancias). |
-| `POST` | `/api/agente/preguntar` | Pregunta libre en español. Cuerpo: `{"pregunta":"¿Qué falta en PRY-2019-001?"}`. Usa Gemini si está configurado. |
-| `GET` | `/api/agente/estado` | Estado de Gemini y modelo activo, sin exponer la clave. |
+| `POST` | `/api/agente/preguntar` | Pregunta libre en español. Cuerpo: `{"pregunta":"¿Qué falta en PRY-2019-001?"}`. Usa Gemini sobre la cartera completa si está configurado; solo responde el ERP. |
+| `GET` | `/api/agente/estado` | Modelo gratuito, contexto de cartera completa y alcance ERP, sin exponer la clave. |
 
 Ejemplo con la sesión iniciada:
 
@@ -350,26 +350,34 @@ curl -b cookies.txt -H "Content-Type: application/json" \
 El asistente integrado usa esas mismas rutas, así que lo que responde en pantalla es lo mismo
 que obtendría un agente externo.
 
-### Gemini como agente de IA
+### Gemini como agente de IA (capa gratuita)
 
-El asistente puede usar Gemini para redactar las respuestas en lenguaje más natural. Los datos y
-los permisos siguen decidiéndolos el motor local: Gemini solo reescribe una respuesta ya
-verificada y no recibe la clave en el navegador.
+El asistente usa Gemini para redactar las respuestas en lenguaje más natural. El modelo por defecto
+es `gemini-3.5-flash-lite`, disponible en la capa gratuita de la API. Los datos y los permisos
+siguen decidiéndolos el motor local; Gemini no recibe la clave en el navegador.
+
+Antes de llamar a Gemini, el servidor construye una instantánea completa del ERP con los 17
+proyectos y sus fichas, datos, fuentes, vacíos, discrepancias, indicadores y diccionario. Esa
+instantánea se filtra por rol: la auditoría solo se envía a Administrador y Editor, y el listado de
+usuarios solo a Administrador. Las respuestas por rol —incluido el mensaje exacto «Tu rol no puede
+hacer esto»— no se envían a Gemini.
+
+El alcance es estricto: si la pregunta no es sobre el ERP de FUNCAPEX, se responde sin llamar a
+Gemini con «Solo respondo sobre el ERP de FUNCAPEX...». Además, se rechaza cualquier salida que
+introduzca cifras ausentes del contexto verificado o terminología no permitida. Si algo falla, se
+usa el motor local sin interrumpir el servicio.
 
 Para activarlo, agrega esto a `.env` (nunca al código ni al repositorio):
 
 ```bash
 GEMINI_API_KEY=tu_clave_de_gemini
-# Opcional. Por defecto usa gemini-4-hydrogen.
-GEMINI_MODEL=gemini-4-hydrogen
+# Opcional. Por defecto usa el modelo gratuito gemini-3.5-flash-lite.
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 Reinicia `npm start`. Si la clave existe, el distintivo del asistente muestra el modelo y
-`/api/agente/preguntar` usa Gemini. Si la clave no existe o Gemini falla, la aplicación responde
-con el motor local sin interrumpir el servicio. Las respuestas por rol —incluido el mensaje exacto
-«Tu rol no puede hacer esto»— no se envían a Gemini.
-
-`GET /api/agente/estado` informa si Gemini está activo y qué modelo usa, sin exponer la clave.
+`/api/agente/preguntar` usa Gemini sobre la cartera completa. `GET /api/agente/estado` informa si
+Gemini está activo, el modelo, el contexto y el alcance, sin exponer la clave.
 
 ---
 
