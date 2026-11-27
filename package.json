@@ -1,0 +1,19 @@
+{
+  "name": "capex-trazabilidad",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Sistema de Datos y Trazabilidad de FUNCAPEX - piloto Capex Proyectos",
+  "scripts": {
+    "start": "node server.js",
+    "db:migrate": "node src/db.js --reset",
+    "seed": "node src/db.js --reset"
+  },
+  "engines": {
+    "node": ">=22.5"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
+  }
+}

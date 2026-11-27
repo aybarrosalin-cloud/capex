@@ -1,0 +1,98 @@
+﻿n_o,proyecto,dato,fuente_1,valor_1,fuente_2,valor_2,frente
+0,Transversal,Aritmética de FU-06 (Participantes por nivel),Tabla anual (suma de filas),"14,186 (2025: 1,479 + 96 sin desglose)",Totales declarados,"14,490 (2025: 1,879 participantes) — brecha de 304 en ambos casos",E
+0,Transversal,Etiqueta de año en FU-03,Nombre de archivo y hoja Detallado,Presupuesto 2027 / 'PROYECTOS CZFS 2027',Hoja Resumen y fila final del Detallado,'PROYECTOS CZFS 2026 RESUMEN' / 'TOTAL COSTOS 2026',E
+0,Transversal,Fecha de salida en vivo de Business Central (FU-15),Correo CZFS 12/13-oct-2026,1-abr-2027,Project Dynasoft 14-09-26 / Read AI 9-oct (R58),"inicio de operaciones 28-ene-2027, aceptación 30-mar-2027 (y 11-mar en la ruta crítica)",E
+0,Transversal,Ubicación del área de Proyectos (R53),ADA §3.1–§3.2,Encargado/a y Auxiliar de Proyectos en la Unidad de Academia y Proyectos (Operaciones),DM Rev. 5 §3.3,Coordinación y Encargada de Proyectos en la Gerencia de Innovación,E
+1,Educación para la Empleabilidad,Año de inicio,Impacto - Proyectos de RS de FUNCAPEX (encabezado),2018 – Activo,Mismo documento (tabla),Primer año con datos: 2016 (927 estudiantes),A
+1,Educación para la Empleabilidad,Alcance 2025,DM Rev. 5 §4.3 (portafolio 2025),450+ personas en 3 centros,Impacto - Proyectos de RS (fila 2025) y deck 2026,225 estudiantes en 2 centros,A
+1,Educación para la Empleabilidad,Periodo del dato «225 estudiantes de 2 centros»,Impacto - Proyectos de RS (feb-2026),2025,Impacto y Proyección 2027 / Matriz 2026,Resultado 2026 (ciclo escolar 2025-26),A
+1,Educación para la Empleabilidad,Presupuesto 2027,Impacto y Proyección 2027 (Cartelera 2027),RD$2.3 M,Presupuesto 2027 - Proyectos CZFS (Resumen 2027),"RD$2,000,000",A
+1,Educación para la Empleabilidad,Meta de centros 2026 vs ejecutado,Dashboard Proyectos 2026 / deck (meta),5 centros,Deck 2026 (resultado) y matriz,2 centros (cumplimiento reportado 100 %),A
+1,Educación para la Empleabilidad,Presupuesto 2027 Educación para la Empleabilidad,FU-02 deck Impacto y Proyección 2027 (13-oct-2026),RD$2.3M (500 personas),FU-03 Presupuesto 2027 (11-sep-2026),"RD$2,000,000",E
+1,Educación para la Empleabilidad,Meta 2026 Empleabilidad (centros),FU-02 planificado 2026,300 personas - 5 centros,FU-02 resultado / FU-01,"225 estudiantes de 2 centros, marcado 100 % cumplido (la meta de 300 personas/5 centros no se declara alcanzada)",E
+2,"Parque Productivo, Inclusivo y Seguro",Meta 2026,Impacto y Proyección 2027 (Impacto Planificado 2026),400 personas,Dashboard Proyectos 2026.pptx,500 personas impactadas,A
+2,"Parque Productivo, Inclusivo y Seguro",Presupuesto 2027,Impacto y Proyección 2027 (Cartelera 2027),RD$3.2 M,Presupuesto 2027 - Proyectos CZFS (Resumen 2027),"RD$2,500,000",A
+2,"Parque Productivo, Inclusivo y Seguro",Taller de Padres acumulado,Impacto - Proyectos de RS (feb-2026),"1,348 (2014–2025)",DM Rev. 5 §4.3,"1,445",A
+2,"Parque Productivo, Inclusivo y Seguro",Taller de Padres 2024,Impacto - Proyectos de RS,90,Presentación Institucional 2025 (slide 19),75 familias,A
+2,"Parque Productivo, Inclusivo y Seguro",Taller de Padres 2025,Impacto - Proyectos de RS,79,DM Rev. 5 §4.3,100 padres,A
+2,"Parque Productivo, Inclusivo y Seguro",Futuros Empresarios acumulado,Impacto - Proyectos de RS,"1,959",DM Rev. 5 §4.3 / ADA §2.6,"1,960",A
+2,"Parque Productivo, Inclusivo y Seguro",Fecha del Encuentro de Líderes Comunitarios 2026,Matriz_Participantes_RSC_2026,21-feb-2026,08.2026. Cierre Mesa de Servicio,"1-ago-2026 (posible segunda edición, no una contradicción)",A
+2,"Parque Productivo, Inclusivo y Seguro",Presupuesto 2027 PPIS,FU-02 (13-oct-2026),"RD$3.2M (2,000 personas)",FU-03 (11-sep-2026),"RD$2,500,000",E
+3,Acuerdo Academia–Empresa (PUCMM),Cumplimiento de entregables 2026,Impacto y Proyección 2027 (slide Avance),100 % (ESTADO: COMPLETO),Dashboard Proyectos 2026.pptx (sep-2026),90 %,A
+3,Acuerdo Academia–Empresa (PUCMM),Alcance histórico del Acuerdo,DM Rev. 5 §4.1 / Iniciativas_Educativas_Capex_v.2,"+1,000 estudiantes beneficiados",Informe de Impacto 2024–2026,225 estudiantes documentados (2024–2026); 2019–2023 sin información,A
+3,Acuerdo Academia–Empresa (PUCMM),Alcance 2025,DM Rev. 5 §4.3 (portafolio 2025),8+ intervenciones,"Informe de Impacto, Tabla 1","5 visitas (80 estudiantes), 1 pasantía, Temas Actuales no impartido",A
+3,Acuerdo Academia–Empresa (PUCMM),Clasificación de «Panel de Directores»,"Presupuesto 2027 - Proyectos CZFS (línea bajo Empleabilidad, abril)",Educación para la Empleabilidad,Cronograma 2027; Presupuesto 2025; Matriz 2026; Presentación Institucional 2025,Acuerdo Academia–Empresa,A
+3,Acuerdo Academia–Empresa (PUCMM),Quién gestó el proyecto,Memoria /areas/acuerdo-academia-empresa.md (versión anterior),Gestado por Capex,Informe de Impacto oct-2026 (corrección de la DE),Gestado por CZFS y ejecutado por Capex,A
+3,Acuerdo Academia–Empresa (PUCMM),Visitas Técnicas 2027,FU-04,'5 Visitas Técnicas' sin mes,FU-03 / FU-02,Visitas Técnicas al PIVEM MAR / meta 2026 fue 3 y se ejecutaron 6,E
+3,Acuerdo Academia–Empresa (PUCMM),Cargo del Encargado de TI,FU-05 Informe Academia–Empresa (oct-2026),El pasante COOP contratado en 2025 es 'hoy Encargado de TI',memoria /people/juanel-santana.md,Juanel Santana — Encargado de Tecnología (posible homonimia de cargo o cambio; [por confirmar]),E
+4,Comunidad de Emprendedores,Participantes 2026,Impacto y Proyección 2027 / Matriz,60 emprendedores en 2 BootCamps,Consolidado L1 / REP-01 (respuestas de encuesta),61 respuestas en 6 módulos (no equivale a personas; sin cifra de graduados),A
+4,Comunidad de Emprendedores,Alcance 2025,DM Rev. 5 §4.3,30+ emprendimientos,Carpetas de Operaciones,Sin documento 2025 del proyecto que lo respalde,A
+5,Medio Ambiente,Presupuesto 2027,Impacto y Proyección 2027 (Cartelera 2027),RD$1.5 M como proyecto propio,Presupuesto 2027 - Proyectos CZFS,Sin presupuesto propio; línea dentro de Proyectos Corporativos (RD$2.5 M con Data y Summer Camp),A
+5,Medio Ambiente,Ejes CZFS,Impacto y Proyección 2027 (slide Activos),COM · SRA,Mismo deck (slide Alineación 2027),CDV · GOB · SRA,A
+5,Medio Ambiente,Presupuesto 2027 Medio Ambiente / Proyectos Corporativos,FU-02,Medio Ambiente RD$1.5M (NUEVO); sin Data ni Summer Camp,FU-03,"Bloque 'Proyectos Corporativos' RD$2,500,000 (Data · Medio Ambiente · Summer Camp); el total de cartera 8.0M coincide en ambas",E
+6,Futuros Empresarios,Acumulado 2013–2025,Impacto - Proyectos de RS (total tabla),"1,959",DM §4.3 / ADA §2.6 / Radar,"1,960",B
+6,Futuros Empresarios,Participantes 2025,Histórico de Cursos (fila 2002),121,Impacto RS y DM §4.3 (graduandos),123,B
+6,Futuros Empresarios,Participantes 2024,Histórico de Cursos (5 grupos),114,Impacto RS y Presentación Institucional 2025 (graduandos),95,B
+6,Futuros Empresarios,Participantes 2019,Histórico de Cursos (2 grupos),172,Impacto RS,163,B
+6,Futuros Empresarios,Participantes 2020,Histórico de Cursos,112,Impacto RS,68,B
+6,Futuros Empresarios,Participantes 2021,Histórico de Cursos,72,Impacto RS,55,B
+6,Futuros Empresarios,Participantes 2022,Histórico de Cursos,58,Impacto RS,60,B
+6,Futuros Empresarios,Participantes 2023,Histórico de Cursos (6 grupos),91,Impacto RS,90,B
+6,Futuros Empresarios,Responsable de ejecución,ADA §3 / DM §12.2,Gerencia de Innovación,"POA 2026, hoja Descripcion departamentos",Operaciones («ejecuta ... Futuros Empresarios»),B
+6,Futuros Empresarios,Numeración de la edición 2023/2024,"CX Presupuesto 2025, hoja RSC",X (2023),Presentación Institucional 2025 d.18,duodécima (2024),B
+6,Futuros Empresarios,Fecha de la postulación BMCargo,ADA §14.2,30-jul-2026,FU-A1 2026-07-31,28-jul-2026 (cerraba 31-jul),E
+7,Laboratorio de Innovación,Base de empresas receptoras 2025,DM §4.3 (3 → 10 empresas),10,POA 2026 KR empresas nuevas («base de 9 empresas del año anterior»),9,B
+7,Laboratorio de Innovación,Empresas de la edición piloto 2024,DM §4.3 (empresas aliadas 2024),"Capex, Zona Franca Santiago, Notions",Presentación Institucional 2025 d.25,"Médica, CZFS, Notions y Swedish Match",B
+7,Laboratorio de Innovación,Nombre del aliado de equipamiento,DM §4.3,MAPRE,Historial semanal Operaciones (15-jul-2026) y Comparativo,Mapfre,B
+7,Laboratorio de Innovación,Fechas del Bootcamp ISA 2026,"Propuesta ISA, portada («lunes 01 de junio al martes 07 de julio de 2026»)",1-jun a 7-jul,"Propuesta ISA, ficha técnica y cronograma",1 al 7 de julio de 2026 (5 días),B
+7,Laboratorio de Innovación,Participantes 2025,DM §4.3,45 seleccionados / ~60 impacto total,DM §4.3 tabla,15 → 45 «próxima cohorte por definir»,B
+7,Laboratorio de Innovación,Asistencia estimada Feria 2026,Programa oficial,"+3,000",PPTX UILab (citado en el Documento Maestro de la Feria),"+2,000",B
+8,Taller de Padres «Viviendo en Valores»,Acumulado 2014–2025,Impacto RS,"1,348",DM §4.3 / ADA §2.6,"1,445",B
+8,Taller de Padres «Viviendo en Valores»,Participantes 2025,Impacto RS,79,DM §4.3,100,B
+8,Taller de Padres «Viviendo en Valores»,Participantes 2024,Impacto RS / Histórico,90,Presentación Institucional 2025 d.19,75 familias,B
+8,Taller de Padres «Viviendo en Valores»,Participantes 2022,Impacto RS,240,Histórico de Cursos (suma de 4 sesiones),921,B
+8,Taller de Padres «Viviendo en Valores»,Participantes 2021,Impacto RS,160,Histórico de Cursos (suma de 5 sesiones),797,B
+8,Taller de Padres «Viviendo en Valores»,Participantes 2023,Impacto RS,145,Histórico de Cursos,342,B
+8,Taller de Padres «Viviendo en Valores»,Participantes 2020,Impacto RS,62,Histórico de Cursos,138,B
+8,Taller de Padres «Viviendo en Valores»,Participantes 2014,Impacto RS,166,Histórico de Cursos,183,B
+8,Taller de Padres «Viviendo en Valores»,Participantes 2015,Impacto RS,100,Histórico de Cursos,154,B
+8,Taller de Padres «Viviendo en Valores»,Participantes 2016,Impacto RS,86,Histórico de Cursos,134,B
+8,Taller de Padres «Viviendo en Valores»,Participantes 2017,Impacto RS,86,Histórico de Cursos,76,B
+8,Taller de Padres «Viviendo en Valores»,Mes del Taller de Padres en 2027,FU-03 Presupuesto 2027,JUL,FU-04 Cronograma 2027 (jul-2026),AGO (fecha confirmada),E
+9,BootCamp Tecnológico MICM,Ubicación del BootCamp Tecnológico en la cartera,DM §4.3 y §10.2 (dentro del Laboratorio de Innovación),Componente del Lab,Deck 2027 y Cronograma 2027,Tercer bootcamp MICM de Comunidad de Emprendedores,B
+9,BootCamp Tecnológico MICM,Financiador del BootCamp Tecnológico 2025,Histórico de Cursos fila 2001,Capex/CZFS,Guía del proyecto (proyecto 9),"MICM, fondo público",B
+9,BootCamp Tecnológico MICM,Participantes del bootcamp MICM,Presupuesto MICM (kits),10,Comparativo hoja Resumen,Sin dato (confirmar),B
+10,Diplomados INFOTEP (acreditación y convenio plurianual),Diplomados y egresados COS-INFOTEP 2025,04 Ada\ADA_CONOCIMIENTO.md §2.6 y §13.7 (D.049),8 diplomados / 200 egresados,04 Ada\FUNCAPEX_Documento_Maestro_2026_v5.md §4.1 (y Kit de elegibilidad del Agente de Propuestas),7 acciones formativas / más de 300 egresados (la lista del propio DM suma 8 cohortes),D
+10,Diplomados INFOTEP (acreditación y convenio plurianual),Monto del convenio COS-INFOTEP 2025,"04 Ada\ADA_CONOCIMIENTO.md §13.7 (R35, nota aclaratoria A3-02c)","RD$1,500,600.00",Formulario SNCC.D.049 firmado (según ADA R35),"RD$1,560,000.00",D
+10,Diplomados INFOTEP (acreditación y convenio plurianual),Diplomados COS-INFOTEP 2025,FUNCAPEX_Documento_Maestro_2026_v5.md §4.1,"7 acciones formativas, +300 egresados (lista de 8 cohortes)","04 Ada\ADA_CONOCIMIENTO.md §2.6 / §13.7 (R17, adoptado)",8 diplomados / 200 egresados,E
+10,Diplomados INFOTEP (acreditación y convenio plurianual),Monto del convenio COS-INFOTEP 2025 (D.049 fila 2),ADA §13.7 (valor adoptado),"RD$1,500,600.00",D.049 firmado (R35),"RD$1,560,000 (transposición; nota aclaratoria A3-02c)",E
+11,INAFOCAM 2026 · portafolio de propuestas,Total del portafolio VEM,Índice maestro (jun-2026) y Comparativa hoja Pre Ajuste,"RD$29,850,936",Mapa Estratégico HTML (20-may-2026) y Comparativa hoja Resumen Rentabilidad (ajuste 2-jun),"RD$34,353,619",C
+11,INAFOCAM 2026 · portafolio de propuestas,Ajuste a cohorte única VEM (may-2026),ADA §13.4 punto 2,"RD$22,980,700",Índice maestro / Comparativa,"RD$29,850,936 (valor que quedó en los documentos)",C
+11,INAFOCAM 2026 · portafolio de propuestas,Capas A/B/C,ADA §13.4 punto 4 (14-may),A 12.79 M (42.8 %) · B 11.05 M (37.0 %) · C 6.01 M (20.2 %),Mapa Estratégico HTML (post-ajuste),A 14.74 M (42.9 %) · B 13.04 M (37.9 %) · C 6.58 M (19.2 %),C
+11,INAFOCAM 2026 · portafolio de propuestas,Coaching e IE: duración,Excel presupuestario (encabezado),24 h en 4 sesiones,ADA §13.4 punto 1 (portafolio base),5 sábados,C
+11,INAFOCAM 2026 · portafolio de propuestas,Talleres de Inducción: ediciones,Excel presupuestario (encabezado),3 h × 1 edición (15 líderes),ADA §13.4 punto 1 (portafolio base),3 h × 8 ediciones,C
+11,INAFOCAM 2026 · portafolio de propuestas,Nombre del Externship,Índice maestro / Mapa,Externship Líderes-Multiplicadores (17 líderes),ADA §13.4 punto 1,Externship Docente (1 semana),C
+11,INAFOCAM 2026 · portafolio de propuestas,Fecha del Mapa Estratégico,Texto del HTML,Actualizado 20-mayo-2026,Fecha de modificación del archivo,2-jun-2026 (contiene cifras del ajuste del 2-jun),C
+11,INAFOCAM 2026 · portafolio de propuestas,Correo de seguimiento a la alianza FUNCAPEX–INAFOCAM (carril B),FU-A1 historial-semanal 2026-09-11,Enviado el 10-sep-2026,ADA §13.5 (corte 29-sep),Borrador en Outlook sin enviar ⏳,E
+11,INAFOCAM 2026 · portafolio de propuestas,Total del portafolio carril A,FU-08 Índice (jun-2026),"RD$29,850,936 ('Listo para envío')","ADA §13.4 (2-jun-2026, tras política de margen)","RD$34,353,619",E
+11,INAFOCAM 2026 · portafolio de propuestas,Estado del portafolio carril A,FU-08 (jun-2026),'Portafolio cerrado y listo para entrega al INAFOCAM/MINERD',ADA §13.1/§13.4 (29-sep),Fase 1 en diseño instruccional (3 programas nuevos); siguiente etapa presupuesto y facilitadores; el portafolio VEM pasó a sistema de 8 componentes,E
+12,INAFOCAM LPN-2026-0004 · Robótica Educativa (consorcio),Monto total ofertado,F.033 firmado (05 Oferta Sobre B),"RD$24,494,400.00 (1,134 × RD$21,600)",ADA_CONOCIMIENTO §13.6 y Anexo FUNCAPEX §G (bitácora),"RD$27,216,000 (1,134 × RD$24,000) [por confirmar]",C
+12,INAFOCAM LPN-2026-0004 · Robótica Educativa (consorcio),Fecha prevista de adjudicación,"Enmienda VI (Acta CCC-205-2026, 15-oct) — vigente",18-nov-2026,Encargo / ADA §13.6 (Enmienda II) · memoria 8-oct (Enmienda IV) · Enmienda V,20-oct-2026 · 23-oct-2026 · 2-nov-2026,C
+12,INAFOCAM LPN-2026-0004 · Robótica Educativa (consorcio),Fecha de contrato,Enmienda VI,30-nov-2026,ADA §13.6 / memoria,30-oct-2026 / 4-nov-2026,C
+12,INAFOCAM LPN-2026-0004 · Robótica Educativa (consorcio),Participación porcentual del consorcio,Promesa de Consorcio firmada,55 / 25 / 20,"Anexo FUNCAPEX §F (11-sep, «participación sugerida»)",50 / 30 / 20,C
+12,INAFOCAM LPN-2026-0004 · Robótica Educativa (consorcio),Correo de compras del INAFOCAM,Notificación SNCC.D.020 del 25-sep (OCR),compras@inafocam.edu.do,Matriz 0007 (lección 3) y carta de remisión 0007,compras@inafocam.gob.do (el .edu.do rebota),C
+12,INAFOCAM LPN-2026-0004 · Robótica Educativa (consorcio),Estado de la subsanación,Memoria 0004 (8-oct),Subsanación a preparar / en curso,Matriz 0007 hoja Resumen (13-oct),Rechazada por extemporánea (acta 8-oct),C
+12,INAFOCAM LPN-2026-0004 · Robótica Educativa (consorcio),Monto ofertado LPN-0004,memoria /areas/licitacion-inafocam-lpn-2026-0004.md (precio registrado 2-sep),"RD$24,494,400 (RD$21,600 × 1,134)","04 Ada\ADA_CONOCIMIENTO.md §13.6 (R9, [por confirmar])","RD$27,216,000 (RD$24,000 × 1,134)",E
+12,INAFOCAM LPN-2026-0004 · Robótica Educativa (consorcio),Cronograma LPN-0004,"memoria 0004 (Enmienda IV, 5-oct-2026)",adjudicación 23-oct · contrato 4-nov,"ADA §13.6 / §16 (Enmienda II, corte 29-sep)",adjudicación 20-oct 2:00 pm · contrato 30-oct,E
+12,INAFOCAM LPN-2026-0004 · Robótica Educativa (consorcio),Reparto del consorcio 0004,memoria 0004 (Promesa de Consorcio firmada),FUNCAPEX 55 % · Entrena 25 % · AH 20 %,Anexo FUNCAPEX del 11-sep (citado en memoria),participación sugerida 50/30/20,E
+13,INAFOCAM LPN-2026-0007 · Dinamizadores TIC (consorcio),Monto total ofertado,F.033 firmado (14-sep),"RD$7,149,600.00 (331 × RD$21,600)",VERIFICACION_FINAL_14SEP.md (comprobación de coherencia) y Capex's Brain según Ada R7,"RD$7,944,000.00 (331 × RD$24,000, escenario previo)",C
+13,INAFOCAM LPN-2026-0007 · Dinamizadores TIC (consorcio),Fecha de contrato citada en la oferta,F.033 nota 4 (cita Enmienda I),12-nov-2026,Enmienda III (vigente),27-nov-2026,C
+13,INAFOCAM LPN-2026-0007 · Dinamizadores TIC (consorcio),Anticipo contractual,"Pliego numeral 22, primer párrafo",20 % del contrato,Pliego numeral 18 y segundo párrafo del 22 (MIPYME),30 % (solo adjudicatarios MIPYME; FUNCAPEX no lo es),C
+14,Cometas de Esperanza (MINERD),Nombre del centro,Planos MINERD (cajetín y notas),Escuela Cometas de Esperanza (16 aulas),Presupuesto MINERD (portada),Centro Educativo Integral Cometas de Esperanza,D
+14,Cometas de Esperanza (MINERD),Fecha de los planos vs. autoridades del cajetín,"Cajetín «FECHA: JULIO 2020» y LEEME («exportadas por MINERD/DGMIE, julio 2020»)",julio 2020,Cajetín: Ministro Dr. Ángel Hernández Castillo y Director DGMIE Ing. Fernando Taveras Rodríguez,gestión ministerial posterior a 2020 [verificar]; el cajetín pudo actualizarse al reexportar,D
+14,Cometas de Esperanza (MINERD),Rotulado del tercer bloque,Notas de los planos,«BLOQUE B» (dos bloques rotulados B),"Presupuesto MINERD, capítulo 4",«BLOQUE B3-C» (bloque C),D
+15,Cogestión Politécnico Víctor Espaillat Mera,Monto del portafolio INAFOCAM de habilitación docente del modelo,Operaciones\01 Proyectos\08 INAFOCAM\00_INDICE_PROYECTOS_INAFOCAM_2026.docx (jun-2026),"RD$29,850,936 (listo para envío)","04 Ada\ADA_CONOCIMIENTO.md §13.4, punto 5 (2-jun-2026)","RD$34,353,619 tras subir el margen a 35 % (ejecución interna RD$22,183,430)",D
+15,Cogestión Politécnico Víctor Espaillat Mera,Convenios formales de pasantía vigentes,"Levantamiento VEM, pregunta 55 («¿Hay convenios formales firmados?»)",33 (vencen en junio),"Levantamiento VEM, pregunta 56 («¿Cuántos convenios vigentes?») y Resumen (fila 30)",«o» (celda inválida); el Informe V4 y la Propuesta ISA adoptan 33,D
+15,Cogestión Politécnico Víctor Espaillat Mera,Cogestores del modelo,Informe V4 (abr-2026) y DM Rev. 5 / memoria Hub,"MINERD–FUNCAPEX; Hub: Capex, IDADE, Politécnico VEM",Propuesta Técnica ISA (jun-2026),FUNCAPEX–MINERD–Universidad ISA (ISA como cogestora técnico-pedagógica con regente); IDADE no mencionado,D
+16,Hub de Innovación y Conocimiento,Cogestores del Hub,DM §4.3,"Politécnico VEM, Capex e IDADE",PE 2026-2027 §5.3 y ADA §4 (proyectos paralelos),"Capex, IDADE, Laboratorio de Innovación (unidades existentes)",B
+16,Hub de Innovación y Conocimiento,Nombre del proyecto,PE 2026-2027,Hub Educativo FUNCAPEX,DM §4.3 / ADA §19,Hub de Innovación y Conocimiento / Hub de Innovación y Educación,B

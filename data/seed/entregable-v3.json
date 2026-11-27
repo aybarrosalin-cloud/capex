@@ -1,0 +1,1769 @@
+{
+  "origen": "diccionario-nuevo.xlsx",
+  "congelado_en": "2026-11-19T21:42:22",
+  "hojas": {
+    "LEEME": [
+      [
+        "Entrega Sprint 2 · código único, diccionario v1 e indicadores · Pasante A"
+      ],
+      [
+        "Qué es",
+        "El documento único que se pidió en la sesión del 30-oct: código único, diccionario de datos y catálogo de indicadores (lote 1), para cargar en 06 Entregables antes de la demo del vie 6-nov."
+      ],
+      [
+        "Estado",
+        "Borrador para validar. El formato del código único se corrigió el 12-nov y lo valida Marcos. Marcos aprobó los 11 indicadores (lotes 1 y 2, informado por Pasante A tras el 6-nov). El diccionario se cierra cuando los dueños de datos validen lo que falta."
+      ],
+      [
+        "De dónde sale",
+        "Del Kit de plantillas v2, contrastado con los 17 proyectos de la Base de Datos Cartera v1 (Gerencia, 21-oct-2026), el acta de la sesión del 30-oct y la explicación del equipo sobre cómo funciona Capex."
+      ],
+      [
+        "Qué no es",
+        "No revisé los archivos originales: lo que digo de los proyectos viene de la Base. Léelo como hipótesis hasta verificarlo con los dueños de datos. Tampoco decide nada: el código único, los indicadores y la plataforma los deciden Marcos y la Unidad de Data."
+      ],
+      [
+        "Hoja 1",
+        "Código único: formato, reglas y ejemplos."
+      ],
+      [
+        "Hoja 2",
+        "Diccionario v1: 22 campos del kit más 5 nuevos. Amarillo = ajustado. Azul = campo nuevo. Sin color = sin cambio."
+      ],
+      [
+        "Hoja 3",
+        "Indicadores: los 16 del catálogo, con su lote (1, 2 o por definir)."
+      ],
+      [
+        "Hoja 4",
+        "Decisiones: lo pendiente arriba y lo decidido abajo, al 12-nov."
+      ],
+      [
+        "Hoja 5",
+        "Listas de valores: estados, modalidades, unidades, confianza y financiadores. Son propuestas, no aprobadas."
+      ],
+      [
+        "Qué cambió desde la entrega del 6-nov",
+        "1) El código único pasa a INICIO_nombre_año, por ejemplo PRY_EduEmp_2025; sin versión ni número y con el año de la etapa. Los componentes se agregan con «_» y una abreviatura (decidido por el asistente por delegación de Marcos). 2) Indicadores: lotes 1 y 2 aprobados; IND-01 e IND-02 van en el lote 2. 3) Decisiones 2 a 7, 10 y 11 decididas; la 8 queda como futura; la 9 (BootCamp) sigue abierta. 4) Base de datos: PostgreSQL. Antes: Capex es intermediario; F08, F16 y F17 por financiador."
+      ],
+      [
+        "Para pasarlo al kit",
+        "Las columnas A a L de la hoja 2 tienen el mismo orden que Diccionario_Datos. Cuando se apruebe, se copian ahí y el Estado pasa a «Aprobado». La columna «Qué cambia y por qué» no se copia."
+      ],
+      [
+        "Lo que dice la Base de los datos",
+        "466 datos levantados, 80 % verificados (373). 239 de 289 campos de ficha con dato (83 %). Inversión ejecutada: 14 de 17 proyectos sin dato."
+      ],
+      [
+        "Hojas 6 a 9",
+        "Las 3 fichas piloto (Academia–Empresa, Futuros Empresarios y Cometas de Esperanza): fichas, cifras, huecos y comparación. Con la corrección de que Capex es intermediario."
+      ],
+      [
+        "Hoja 10",
+        "Abreviaturas de los 17 proyectos y sus códigos."
+      ],
+      [
+        "Hoja 11",
+        "Registro maestro: qué se montó (validaciones, versiones, formularios, permisos) y la tabla de permisos."
+      ]
+    ],
+    "1 Código único": [
+      [
+        "Código único de proyecto"
+      ],
+      [
+        "Estado: formato corregido el 12-nov según la observación recibida y validado por Marcos. Los componentes y las abreviaturas los definió el asistente por delegación de Marcos."
+      ],
+      [
+        "Formato: INICIO_nombre_año"
+      ],
+      [
+        "Parte",
+        "Qué es",
+        "Ejemplo",
+        "Regla"
+      ],
+      [
+        "INICIO",
+        "El tipo de proyecto (línea de Capex)",
+        "PRY",
+        "EDU = Educación · PRY = Proyecto · EVT = Eventos"
+      ],
+      [
+        "nombre",
+        "Abreviatura del nombre del proyecto",
+        "EduEmp",
+        "PPIS = Parque productivo inclusivo y seguro · AcaEmp = Acuerdo academia-empresa · EduEmp = Educación para la Empleabilidad"
+      ],
+      [
+        "año",
+        "Año en que empieza la etapa (el momento en que arranca)",
+        "2025",
+        "No hay versión: el año es lo que distingue una etapa de otra. Cada etapa tiene su propio año."
+      ],
+      [
+        "Componente",
+        "Parte del proyecto (opcional)",
+        "_TemAct",
+        "Se agrega al código del proyecto con guion bajo y una abreviatura corta, sin espacios. Cada componente es una fila aparte y guarda el código de su proyecto (campo «proyecto padre»)."
+      ],
+      [
+        "Ejemplo final",
+        "PRY_EduEmp_2025"
+      ],
+      [
+        "Reglas"
+      ],
+      [
+        "1.",
+        "Se escribe con guion bajo entre las tres partes: INICIO_nombre_año."
+      ],
+      [
+        "2.",
+        "El año es el de la etapa, no el del registro ni el de la primera vez que se hizo el proyecto. Si una etapa se vuelve a hacer, es otra etapa y lleva otro año."
+      ],
+      [
+        "3.",
+        "El código es único y no se reutiliza. Se asigna al registrar la etapa (responsable: Gerencia de Operaciones)."
+      ],
+      [
+        "4.",
+        "Formato verificable con la expresión: ^(PRY|EDU|EVT)_[A-Za-z]+_[0-9]{4}(_[A-Za-z]+)?$"
+      ],
+      [
+        "Ejemplos"
+      ],
+      [
+        "Código",
+        "Qué es"
+      ],
+      [
+        "PRY_AcaEmp_2010",
+        "Una etapa de Academia–Empresa que empezó en 2010"
+      ],
+      [
+        "PRY_AcaEmp_2020",
+        "Otra etapa de Academia–Empresa, que empezó en 2020. Es una etapa diferente y por eso lleva otro año"
+      ],
+      [
+        "PRY_EduEmp_2025",
+        "Una etapa de Educación para la Empleabilidad, para 2025"
+      ],
+      [
+        "PRY_AcaEmp_2020_TemAct",
+        "Componente Temas Actuales de esa etapa (padre: PRY_AcaEmp_2020)"
+      ],
+      [
+        "PRY_AcaEmp_2020_VisTec",
+        "Componente Visitas Técnicas al PIVEM (padre: PRY_AcaEmp_2020)"
+      ],
+      [
+        "PRY_AcaEmp_2020_COOP",
+        "Componente Proyecto COOP (padre: PRY_AcaEmp_2020)"
+      ],
+      [
+        "5.",
+        "Dos etapas del mismo proyecto no empiezan el mismo año. Por eso INICIO_nombre_año nunca se repite, y la base de datos rechaza un código repetido."
+      ],
+      [
+        "6.",
+        "Los proyectos no se borran: se pasan a «Cancelado». El código queda para siempre y se conserva su historial."
+      ],
+      [
+        "7.",
+        "Las abreviaturas de todos los proyectos están en la hoja 10 y se agregan a esa lista cuando nace un proyecto."
+      ],
+      [
+        "Los códigos de los tres proyectos piloto ya están cargados: PRY_AcaEmp_2019, PRY_FutEmp_2013 y PRY_Cometas_2026 (año de inicio según la Base; confirmar con Marcos)."
+      ]
+    ],
+    "2 Diccionario v1": [
+      [
+        "Diccionario de datos v1 · ficha mínima del proyecto (27 campos)"
+      ],
+      [
+        "Amarillo = campo ajustado · Azul = campo nuevo · Sin color = sin cambio. «Se vio» = lo que muestra la Base de Datos Cartera v1 (21-oct); falta confirmarlo abriendo las fuentes."
+      ],
+      [
+        "ID",
+        "Campo",
+        "Definición",
+        "Tipo",
+        "Valores válidos",
+        "Obligatorio",
+        "Fuente",
+        "Responsable",
+        "Sensible",
+        "Equivalente en Business Central",
+        "Ejemplo",
+        "Estado",
+        "Cambio",
+        "Qué cambia y por qué (lo que se vio en los 17 proyectos)"
+      ],
+      [
+        "F01",
+        "Código del proyecto",
+        "Identificador único de cada etapa de un proyecto; no se reutiliza. Formato INICIO_nombre_año (ver hoja 1). El INICIO es el tipo (EDU, PRY o EVT), el nombre es una abreviatura y el año es el de la etapa.",
+        "Texto",
+        "INICIO_nombre_año · componente: _abreviatura",
+        "Sí",
+        "Se asigna al registrar",
+        "Gerencia de Operaciones",
+        "No",
+        "N.º de proyecto (enlace)",
+        "PRY_EduEmp_2025",
+        "Propuesto",
+        "Ajustado",
+        "Cambio del 12-nov: antes era LÍNEA-AAAA-NNN con número correlativo y componentes -Cnn. Según la observación recibida, no hay versión ni número: el año de la etapa distingue una etapa de otra (una etapa de AcaEmp de 2010 y otra de 2020 son dos códigos). Ninguno de los 17 proyectos tiene código todavía."
+      ],
+      [
+        "F02",
+        "Nombre del proyecto",
+        "Nombre oficial, como aparece en la propuesta o el convenio. Un solo nombre; los otros van en «Otros nombres o siglas».",
+        "Texto",
+        "—",
+        "Sí",
+        "Propuesta o convenio",
+        "Responsable del proyecto",
+        "No",
+        "Descripción",
+        "Acuerdo Academia–Empresa (PUCMM)",
+        "Propuesto",
+        "Ajustado",
+        "Un mismo proyecto aparece con varios nombres: Hub Educativo y Hub de Innovación y Conocimiento; Futuros Empresarios y Desarrollo Tecnológico (DTE); el Laboratorio de Innovación también como Unlimited Innovation Lab; Empleabilidad podría pasar a llamarse «Capex AI Pathways» (es una propuesta, no el nombre vigente)."
+      ],
+      [
+        "F03",
+        "Línea",
+        "Línea de Capex a la que pertenece. Define el prefijo del código.",
+        "Lista",
+        "EduCapex · Capex Eventos · Capex Proyectos",
+        "Sí",
+        "—",
+        "Gerencia de Operaciones",
+        "No",
+        "Dimensión (por definir en D6)",
+        "Capex Proyectos",
+        "Propuesto",
+        "Sin cambio",
+        "En la Base los 17 quedaron en Capex Proyectos, así que EduCapex y Capex Eventos todavía no se probaron con proyectos reales. Preguntar a Marcos si alguno (por ejemplo Taller de Padres o Futuros Empresarios) va en otra línea, porque cambia el INICIO del código."
+      ],
+      [
+        "F04",
+        "Tipo de proyecto",
+        "Origen de los fondos o modalidad bajo la que se ejecuta.",
+        "Lista",
+        "RSC CZFS · Fondo público · Licitación pública · Alianza · Cooperación internacional · Cogestión · Programa propio · Propuesta espontánea · Proyecto estratégico del PE",
+        "Sí",
+        "Propuesta o convenio",
+        "Gerencia de Operaciones",
+        "No",
+        "Dimensión (por definir en D6)",
+        "RSC CZFS",
+        "Propuesto",
+        "Ajustado",
+        "Dos proyectos no caben en la lista: el portafolio INAFOCAM (n.º 11) es una propuesta espontánea y el Hub (n.º 16) es un proyecto estratégico del PE. Además, el campo mezcla origen de fondos (RSC, fondo público) con modalidad (licitación, cogestión): hay que decidir si se divide en dos (hoja 3)."
+      ],
+      [
+        "F05",
+        "Estado",
+        "Situación del proyecto al corte. Solo un valor de la lista; el detalle va en una nota.",
+        "Lista",
+        "En diseño · En cartera · Propuesta presentada · En evaluación · En ejecución · Cerrado · Suspendido · No adjudicado · A confirmar",
+        "Sí",
+        "Responsable del proyecto",
+        "Responsable del proyecto",
+        "No",
+        "Estado del proyecto",
+        "En ejecución",
+        "Propuesto",
+        "Ajustado",
+        "La Base escribe el estado como texto libre («En ejecución (al 21-oct-2026); 75 % de entrega…») y usa valores que no están en la lista: Activo, En diseño, Propuesta, Pendiente de ejecución y Ofertada (las dos licitaciones INAFOCAM). «Activo» y «recurrente» pasan al campo nuevo Modalidad."
+      ],
+      [
+        "F06",
+        "Fecha de inicio",
+        "Fecha real o prevista de inicio, la del convenio o de la primera actividad. Una sola fecha.",
+        "Fecha o año",
+        "aaaa-mm-dd, mm-aaaa o aaaa. Si aún no inicia, añadir «(prevista)»",
+        "Sí",
+        "Convenio, acta o primera actividad",
+        "Responsable del proyecto",
+        "No",
+        "Fecha inicial",
+        "2019",
+        "Propuesto",
+        "Ajustado",
+        "Solo 9 de 17 están verificadas; 5 estimadas y 3 sin dato. Hay fechas en conflicto (Empleabilidad: 2018 en un encabezado y 2016 en otra fuente) y fechas que no son del proyecto sino del documento (Cometas: el día que llegaron los documentos del MINERD). Regla: una fecha; la otra va en la nota."
+      ],
+      [
+        "F07",
+        "Fecha de cierre",
+        "Fecha real de cierre, o prevista si está en curso. «Recurrente» si el proyecto no tiene cierre.",
+        "Fecha o texto",
+        "aaaa-mm-dd · Recurrente (sin cierre)",
+        "Sí",
+        "Convenio o informe final",
+        "Responsable del proyecto",
+        "No",
+        "Fecha final",
+        "Recurrente (sin cierre)",
+        "Propuesto",
+        "Ajustado",
+        "En los proyectos recurrentes (Academia–Empresa, Futuros Empresarios, BootCamps, Taller de Padres) el cierre es «Recurrente (ciclo anual)», no una fecha. Con el campo Modalidad por separado, aquí solo queda una fecha o «Recurrente»."
+      ],
+      [
+        "F08",
+        "Financiador o patrocinador",
+        "Organizaciones que ponen los fondos. Capex es intermediario: el dinero es del financiador, no de Capex. Un proyecto puede tener varios, y otro patrocinador puede sumarse después a una iniciativa que ya existe. Por cada uno se anota cuánto aporta y desde cuándo.",
+        "Lista (varios)",
+        "CZFS · INFOTEP · MICM · AFP Siembra · MINERD · otro (la lista se amplía)",
+        "Sí",
+        "Convenio o presupuesto",
+        "Responsable del proyecto",
+        "No",
+        "Cliente",
+        "CZFS (principal) · INFOTEP · AFP Siembra",
+        "Propuesto",
+        "Ajustado",
+        "Cambio del 5-nov: antes era un texto con un financiador. Según la explicación del equipo (pizarra del 29-oct), CZFS y otros ponen los fondos y Capex ejecuta. Casos reales: Futuros Empresarios tiene tres financiadores (CZFS, INFOTEP y AFP Siembra); el BootCamp empezó bajo Emprendimiento (CZFS) y MICM se sumó como patrocinador. En Cometas de Esperanza el titular de la obra es el MINERD y quién financia la ejecución figura «sin dato»."
+      ],
+      [
+        "F09",
+        "Aliados",
+        "Instituciones que coejecutan o aportan. Solo organizaciones, nunca nombres de personas.",
+        "Texto",
+        "—",
+        "No",
+        "Convenio",
+        "Responsable del proyecto",
+        "No",
+        "—",
+        "PUCMM",
+        "Propuesto",
+        "Sin cambio",
+        "Funciona tal cual: Academia–Empresa tiene a la PUCMM y 11 empresas del PIVEM. Se añade la regla de no poner personas."
+      ],
+      [
+        "F10",
+        "Responsable en Capex",
+        "Área de Capex que ejecuta el proyecto (no una persona). La persona a quien se pregunta va en «Dueño de datos».",
+        "Lista",
+        "Áreas del organigrama",
+        "Sí",
+        "Organigrama",
+        "Gerencia de Operaciones",
+        "No",
+        "Responsable del proyecto",
+        "Operaciones Académicas",
+        "Propuesto",
+        "Ajustado",
+        "5 de 17 están sin dato, y los que tienen mezclan área, persona y rol: «Operaciones Académicas (Aurelisa Batista…) como dueña de datos; FUNCAPEX responsable de la ejecución». Se separa en dos campos: responsable (área) y dueño de datos (persona)."
+      ],
+      [
+        "F11",
+        "Población objetivo",
+        "A quién va dirigido: hasta dos valores de la lista y un detalle (por ejemplo, el rango de edad).",
+        "Lista y texto",
+        "Estudiantes · Docentes · Colaboradores de empresas · Emprendedores · Comunidad · Jóvenes · Padres y familias · Líderes empresariales · Trabajadores de la zona franca · Otro",
+        "Sí",
+        "Propuesta",
+        "Responsable del proyecto",
+        "No",
+        "—",
+        "Estudiantes · detalle: Ingeniería Industrial, PUCMM",
+        "Propuesto",
+        "Ajustado",
+        "Los proyectos tienen más de una población (Academia–Empresa: estudiantes de Ingeniería Industrial y empresas del PIVEM; el Hub: trabajadores de la zona franca y comunidad). Se añade «Trabajadores de la zona franca». 2 de 17 sin dato."
+      ],
+      [
+        "F12",
+        "Territorio o sede",
+        "Provincia (de la lista de provincias o «Nacional») y, aparte, la sede o sector.",
+        "Lista y texto",
+        "Provincias de la RD · Nacional",
+        "Sí",
+        "Propuesta o informes",
+        "Responsable del proyecto",
+        "No",
+        "—",
+        "Santiago · PIVEM",
+        "Propuesto",
+        "Ajustado",
+        "Hoy es texto libre: «Santiago · PIVEM y campus PUCMM», «Sector Cienfuegos (Rafey), Santiago», y Futuros Empresarios, que en 2025 se extendió a Santo Domingo, La Vega, Sajoma y Jánico. Separar provincia de sede permite filtrar en el tablero."
+      ],
+      [
+        "F13",
+        "Metas comprometidas",
+        "Lo que el proyecto se comprometió a entregar. Cada meta con número, unidad y año, una por línea.",
+        "Número y texto",
+        "Ej.: 2026 · 60 · estudiantes",
+        "Sí",
+        "Propuesta, convenio o plan anual",
+        "Responsable del proyecto",
+        "No",
+        "—",
+        "2026 · 3 · visitas técnicas",
+        "Propuesto",
+        "Ajustado",
+        "Hoy es texto («2026: 3 visitas técnicas y 60 estudiantes»). Sin número y unidad por separado no se puede calcular el cumplimiento. 4 de 17 sin dato (Futuros Empresarios no tiene meta propia)."
+      ],
+      [
+        "F14",
+        "Productos logrados",
+        "Lo que se entregó y a cuántos. Cada cifra con una unidad de la lista.",
+        "Número y texto",
+        "Unidades: personas · empresas · instituciones · actividades · horas · ediciones",
+        "Sí, si está en ejecución o cerrado",
+        "Informes y listas de asistencia",
+        "Responsable del proyecto",
+        "No",
+        "—",
+        "2025 · 80 · estudiantes",
+        "Propuesto",
+        "Ajustado",
+        "15 de 17 verificados, pero la Base mide lo mismo con unidades distintas: personas, jóvenes, padres, estudiantes, docentes, participantes. Sin una unidad estándar no se pueden sumar entre proyectos."
+      ],
+      [
+        "F15",
+        "Resultados logrados",
+        "Qué cambió gracias al proyecto.",
+        "Texto y número",
+        "—",
+        "Recomendado",
+        "Seguimiento a egresados e informes de aliados",
+        "Responsable del proyecto",
+        "No",
+        "—",
+        "3 de 7 pasantes contratados",
+        "Propuesto",
+        "Sin cambio",
+        "10 de 17 sin dato. Se mantiene como recomendado, no obligatorio. Si no existe, se marca «Sin dato» con su razón (Empleabilidad: sin contrataciones registradas)."
+      ],
+      [
+        "F16",
+        "Inversión aprobada",
+        "Monto aprobado, en RD$, que pone cada financiador, con el año y quién lo aprueba. Es dinero del financiador, no de Capex.",
+        "Moneda (RD$)",
+        "—",
+        "Sí",
+        "Contabilidad",
+        "Contabilidad",
+        "Uso interno",
+        "Presupuesto del proyecto",
+        "2026 · RD$500,000 · CZFS",
+        "Propuesto",
+        "Ajustado",
+        "Cambio del 5-nov: cada monto lleva su financiador. Academia–Empresa tiene RD$500,000 en 2026, 500,000 en 2027 y 550,000 en el presupuesto 2025 (son presupuestos, no aprobación formal del Consejo). En Cometas la cifra (RD$115.2 M) es el presupuesto de la obra del MINERD: es dinero del MINERD y no se suma como inversión de Capex. 3 de 17 sin dato."
+      ],
+      [
+        "F17",
+        "Inversión ejecutada",
+        "Monto gastado al corte, en RD$, con el dinero de cada financiador y el año.",
+        "Moneda (RD$)",
+        "—",
+        "No",
+        "Contabilidad",
+        "Contabilidad",
+        "Uso interno",
+        "Costo real",
+        "—",
+        "Propuesto",
+        "Ajustado",
+        "Cambio del 5-nov: se anota por financiador, igual que F16. 14 de 17 sin dato y ninguno verificado. Hay que pedirla a Contabilidad. Cuando Business Central esté en vivo (fecha por confirmar: 1-abr-2027, 28-ene o 30-mar), saldrá del sistema."
+      ],
+      [
+        "F18",
+        "Evidencia",
+        "Ruta del documento que respalda el dato, desde «Operaciones\\…» o enlace a la carpeta del proyecto. Nunca cuentas personales.",
+        "Ruta o enlace",
+        "—",
+        "Sí",
+        "Carpeta del proyecto",
+        "Responsable del proyecto",
+        "No",
+        "Documento adjunto",
+        "Operaciones\\01 Proyectos\\02 CZFS\\Academia Empresa\\…",
+        "Propuesto",
+        "Ajustado",
+        "La Base guarda la ruta de cada dato, no solo la del proyecto. Conviene copiar ese hábito: cada dato lleva su ruta. 16 de 17 verificadas."
+      ],
+      [
+        "F19",
+        "Nivel de confianza",
+        "Estado de cada dato: Verificado, Estimado o Sin dato. El resumen del proyecto (Alta, Media, Baja) se calcula con el % verificado.",
+        "Lista",
+        "Verificado · Estimado · Sin dato",
+        "Sí",
+        "Revisión de la pasante",
+        "Pasante A",
+        "No",
+        "—",
+        "Verificado",
+        "Propuesto",
+        "Ajustado",
+        "La Base lo asigna por dato, no por proyecto (Academia–Empresa: 14 verificados, 2 estimados, 1 sin dato de 17). Un solo nivel por proyecto escondería los huecos."
+      ],
+      [
+        "F20",
+        "Línea del PE 2026-2027",
+        "Línea estratégica principal a la que responde y hasta dos secundarias.",
+        "Lista",
+        "SOS-1 … EC-5 (17 líneas, hoja Lineas_PE de la Base)",
+        "No",
+        "Gerencia de Operaciones",
+        "Gerencia de Operaciones",
+        "No",
+        "Dimensión (por definir en D6)",
+        "POS-3 (a validar)",
+        "Propuesto",
+        "Ajustado",
+        "15 de 17 son estimadas: nadie de la Dirección Ejecutiva las validó. La lista del kit dice «IST-1 … IST-3», pero el PE tiene SOS, POS, DO y EC. Algunos proyectos tienen secundarias (Academia–Empresa: POS-4 y POS-1). Sigue como no obligatorio hasta que Marcos las valide."
+      ],
+      [
+        "F21",
+        "N.º de proyecto en Business Central",
+        "Número del proyecto en el ERP; queda vacío hasta la salida en vivo.",
+        "Texto",
+        "—",
+        "No",
+        "ERP",
+        "Contabilidad",
+        "No",
+        "N.º de proyecto",
+        "(vacío)",
+        "Propuesto",
+        "Sin cambio",
+        "Los documentos dan fechas distintas de salida en vivo (1-abr-2027, 28-ene o 30-mar). No cambia el campo, pero hay que confirmar la fecha."
+      ],
+      [
+        "F22",
+        "Última actualización",
+        "Fecha y persona (con rol) que hizo el último cambio.",
+        "Fecha y texto",
+        "—",
+        "Sí (automático en la plataforma)",
+        "Plataforma",
+        "Plataforma",
+        "No",
+        "—",
+        "2026-10-21 · Ada (levantamiento inicial)",
+        "Propuesto",
+        "Sin cambio",
+        "La Base ya lo escribe así. Los 17 están al 21-oct."
+      ],
+      [
+        "F23",
+        "Otros nombres o siglas",
+        "Nombres alternativos o siglas con que se conoce el proyecto. Sirven para buscarlo.",
+        "Texto",
+        "—",
+        "No",
+        "Propuesta, convenio o informes",
+        "Responsable del proyecto",
+        "No",
+        "—",
+        "DTE · Futuros Empresarios",
+        "Propuesto",
+        "Nuevo",
+        "Evita crear un proyecto duplicado cuando un documento usa otro nombre (ver F02)."
+      ],
+      [
+        "F24",
+        "Modalidad de ejecución",
+        "Si el proyecto ocurre una vez o se repite.",
+        "Lista",
+        "Única · Recurrente anual · Por ediciones o cohortes",
+        "Sí",
+        "Convenio o informes",
+        "Responsable del proyecto",
+        "No",
+        "—",
+        "Recurrente anual",
+        "Propuesto",
+        "Nuevo",
+        "Siete proyectos son recurrentes (Empleabilidad, Parque Productivo, Academia–Empresa, BootCamps, Futuros Empresarios, Laboratorio y Taller de Padres). Hoy esa información está metida dentro de Estado y Fecha de cierre."
+      ],
+      [
+        "F25",
+        "Dueño de datos",
+        "Persona, con cargo, a quien se pregunta por los datos del proyecto.",
+        "Texto",
+        "Nombre y cargo institucional (sin teléfonos ni correos personales)",
+        "Sí",
+        "Organigrama y Contactos",
+        "Gerencia de Operaciones",
+        "No",
+        "—",
+        "Aurelisa Batista, Coordinadora Senior de Operaciones Académicas",
+        "Propuesto",
+        "Nuevo",
+        "Aplica la regla «un dato, una fuente, un dueño». La Base ya lo lleva como columna «Preguntar a (dueño de datos)». Hoy 5 proyectos no tienen responsable."
+      ],
+      [
+        "F26",
+        "Incluye menores de 18 años",
+        "Marca si entre los participantes hay menores de edad.",
+        "Lista",
+        "Sí · No",
+        "Sí",
+        "Propuesta o informes",
+        "Responsable del proyecto",
+        "Sí",
+        "—",
+        "Sí",
+        "Propuesto",
+        "Nuevo",
+        "Futuros Empresarios (jóvenes de 14 a 19 años) y Cometas (estudiantes de inicial y primaria) tienen menores. Sus datos se guardan solo en totales (regla de la carpeta del proyecto y Ley 172-13)."
+      ],
+      [
+        "F27",
+        "Componentes",
+        "Partes de la etapa de un proyecto. Cada una es una fila aparte, con código del proyecto más «_» y una abreviatura corta (ejemplo PRY_AcaEmp_2020_TemAct), y guarda el código de su proyecto padre.",
+        "Texto (lista)",
+        "—",
+        "No",
+        "Propuesta o informes",
+        "Responsable del proyecto",
+        "No",
+        "—",
+        "Temas Actuales · Visitas Técnicas · Proyecto COOP",
+        "Propuesto",
+        "Nuevo",
+        "La Base ya trae una columna de componentes para cada proyecto. Regla definida el 12-nov por el asistente, por delegación de Marcos: así cada componente se enlaza a su proyecto y se puede sumar hacia arriba."
+      ],
+      [
+        "",
+        "Campos ajustados",
+        17
+      ],
+      [
+        "",
+        "Campos nuevos",
+        5
+      ],
+      [
+        "",
+        "Sin cambio",
+        5
+      ]
+    ],
+    "3 Indicadores": [
+      [
+        "Catálogo de indicadores · aprobados por Marcos (6-nov)",
+        "",
+        "",
+        "Propuestos:",
+        11,
+        "de 8 a 12"
+      ],
+      [
+        "Marcos aprobó los 11 indicadores propuestos, lotes 1 y 2 (informado por Pasante A tras la sesión del 6-nov). IND-01 e IND-02 los asignó el asistente al lote 2, por delegación de Marcos."
+      ],
+      [
+        "ID",
+        "Indicador",
+        "Nivel",
+        "¿Lo propongo común?",
+        "Por qué sí o por qué no",
+        "¿Hay dato hoy?",
+        "Qué hay y qué falta",
+        "Valor de partida",
+        "Lote (acta 30-oct)",
+        "¿De qué trata? (simple)",
+        "¿Para qué sirve?"
+      ],
+      [
+        "IND-01",
+        "Personas participantes (sin repetir)",
+        "Producto",
+        "Sí",
+        "Es la cifra que todos los proyectos reportan y la que más se pide.",
+        "Parcial",
+        "Hay más de 90 datos de personas en la Base, pero con unidades distintas (personas, jóvenes, padres, estudiantes, docentes). No hay identificador por participante, así que «sin repetir» no se puede calcular hoy. La Matriz 2026 (FU-01) tiene nombres: solo se usan totales y con acuerdo de confidencialidad (D4).",
+        "—",
+        "Lote 2 (asignado por delegación de Marcos)",
+        "Cuántas personas distintas participaron, sin contar dos veces a la misma.",
+        "Saber a cuánta gente llega Capex."
+      ],
+      [
+        "IND-02",
+        "Empresas participantes (sin repetir)",
+        "Producto",
+        "Sí",
+        "Aplica a Academia–Empresa, Empleabilidad, Parque Productivo y Laboratorio; es lo que mide el vínculo con el PIVEM.",
+        "Parcial",
+        "Hay conteos sueltos: 11 empresas del PIVEM vinculadas 2024–2026 en Academia–Empresa y unos 7 datos de empresas en total. Sin RNC no se puede contar sin repetir.",
+        "—",
+        "Lote 2 (asignado por delegación de Marcos)",
+        "Cuántas empresas distintas participaron.",
+        "Saber con cuántas empresas trabaja Capex."
+      ],
+      [
+        "IND-03",
+        "Instituciones y centros participantes",
+        "Producto",
+        "No",
+        "Se parece mucho a IND-02. Mejor juntarlos como «organizaciones participantes» y no tener indicadores casi iguales.",
+        "Parcial",
+        "Hay datos sueltos (centros educativos de Empleabilidad, politécnicos del Laboratorio).",
+        "—",
+        "No común (se junta con IND-02)",
+        "Cuántas instituciones y centros participaron.",
+        "Se junta con IND-02."
+      ],
+      [
+        "IND-04",
+        "Actividades realizadas vs. planificadas",
+        "Producto",
+        "Sí",
+        "Mide el cumplimiento del plan y sirve a todos los proyectos en ejecución.",
+        "Parcial",
+        "Existe el «cumplimiento de entregables 2026» en el Dashboard Proyectos, pero dos fuentes dan 100 % y 90 % (discrepancia abierta). En Academia–Empresa se planificaron 3 visitas y se hicieron 6: por eso el cálculo se topa a 100 %.",
+        "—",
+        "Lote 1 (aprobado)",
+        "De las actividades que se planificaron, cuántas se hicieron.",
+        "Ver si se está cumpliendo lo prometido."
+      ],
+      [
+        "IND-05",
+        "Horas de formación impartidas",
+        "Producto",
+        "Sí",
+        "La formación es la mayor parte de lo que hace Capex (64 % de las ventas según el Documento Maestro) y casi todos los proyectos forman personas.",
+        "Parcial",
+        "Solo hay unos 7 datos de horas en la Base. El Histórico de Cursos Capex las tiene por acción formativa, pero cierra en agosto de 2025.",
+        "—",
+        "Lote 1 (aprobado)",
+        "Total de horas de formación dadas.",
+        "Medir cuánta formación se entrega."
+      ],
+      [
+        "IND-06",
+        "Ediciones o cohortes realizadas",
+        "Producto",
+        "Sí",
+        "Siete proyectos son recurrentes y se miden por edición.",
+        "Sí",
+        "Se puede contar hoy: Futuros Empresarios tiene 13 ediciones desde 2013, el Taller de Padres desde 2014 y el Laboratorio tiene la cohorte 2026-27 abierta.",
+        "Por contar",
+        "Lote 1 (aprobado; se calcula hoy)",
+        "Cuántas ediciones o grupos se realizaron.",
+        "Ver si el proyecto se repite y crece."
+      ],
+      [
+        "IND-07",
+        "Tasa de finalización",
+        "Resultado",
+        "No",
+        "Falta el dato de inscritos; sin él no se puede calcular.",
+        "No",
+        "Solo hay graduandos (Futuros Empresarios: 123 en 2025 y 95 en 2024), sin el total de inscritos.",
+        "—",
+        "No común",
+        "De quienes empezaron, cuántos terminaron.",
+        "Ver si la gente completa los programas."
+      ],
+      [
+        "IND-08",
+        "Participantes contratados o con pasantía",
+        "Resultado",
+        "Sí",
+        "Es el resultado más fuerte de Empleabilidad y de Academia–Empresa.",
+        "Parcial",
+        "Academia–Empresa: 3 de 7 pasantes del COOP contratados. Empleabilidad: sin contrataciones registradas (se pidió a CEGESTA).",
+        "3 de 7 (solo COOP)",
+        "Lote 2 (aprobado)",
+        "Cuántos participantes quedaron contratados o en pasantía.",
+        "Mostrar el resultado en empleo."
+      ],
+      [
+        "IND-09",
+        "Proyectos implementados en empresas",
+        "Resultado",
+        "No",
+        "Solo aplica al Laboratorio de Innovación; no es común a la cartera.",
+        "Parcial",
+        "Sin cifra en la Base.",
+        "—",
+        "No común",
+        "Cuántos proyectos se implementaron dentro de empresas.",
+        "Mostrar el impacto en las empresas."
+      ],
+      [
+        "IND-10",
+        "Emprendimientos que se formalizan o crecen",
+        "Resultado",
+        "No",
+        "El propio catálogo dice «a confirmar si hoy se mide». No hay datos.",
+        "No",
+        "Sin dato en la Base.",
+        "—",
+        "No común",
+        "Cuántos emprendimientos se formalizan o crecen.",
+        "Mostrar el resultado en emprendimiento."
+      ],
+      [
+        "IND-11",
+        "Satisfacción de participantes y aliados",
+        "Resultado",
+        "Sí",
+        "Es de los pocos resultados que ya se miden de forma sistemática.",
+        "Parcial",
+        "Hay el Consolidado de satisfacción L1 2020–2026 y el reporte REP-01 de ene–sep 2026 (Operaciones\\02 Academia\\03 SGA). Falta ver cómo se cruzan con cada proyecto.",
+        "—",
+        "Lote 2 (aprobado)",
+        "Qué tan satisfechos quedaron participantes y aliados.",
+        "Saber si lo que se hace gusta y sirve."
+      ],
+      [
+        "IND-12",
+        "Inversión ejecutada vs. aprobada",
+        "Inversión",
+        "Sí",
+        "Es la pregunta que siempre hace la gerencia: cuánto se gastó de lo aprobado.",
+        "No",
+        "Inversión ejecutada: 14 de 17 proyectos sin dato y ninguno verificado. Se pide a Contabilidad; con Business Central saldrá del sistema. Se propone igual porque es clave, aunque hoy no se pueda calcular.",
+        "No calculable hoy",
+        "Lote 2 (aprobado)",
+        "Cuánto dinero del financiador se gastó frente a lo aprobado.",
+        "Rendir cuentas a quien pone los fondos."
+      ],
+      [
+        "IND-13",
+        "Aportes de aliados",
+        "Inversión",
+        "No",
+        "No está en la ficha mínima y no hay datos.",
+        "No",
+        "Sin dato en la Base.",
+        "—",
+        "No común",
+        "Qué aportan los aliados (dinero, espacios, tiempo).",
+        "Mostrar lo que suman otros."
+      ],
+      [
+        "IND-14",
+        "Completitud de fichas",
+        "Calidad de datos",
+        "Sí",
+        "Mide el avance del propio proyecto: cuánto de la ficha está llena.",
+        "Sí",
+        "239 de 289 campos de ficha con dato en los 17 proyectos (incluye datos estimados).",
+        "83 %",
+        "Lote 1 (aprobado)",
+        "Qué porcentaje de las casillas de la ficha está lleno.",
+        "Saber qué tan completa está la información."
+      ],
+      [
+        "IND-15",
+        "Datos verificados",
+        "Calidad de datos",
+        "Sí",
+        "Dice cuánto de lo que se muestra tiene un documento detrás.",
+        "Sí",
+        "373 de 466 datos levantados están verificados.",
+        "80 %",
+        "Lote 2 (aprobado)",
+        "Qué porcentaje de los datos está verificado.",
+        "Saber qué tan confiables son los datos."
+      ],
+      [
+        "IND-16",
+        "Días desde la última actualización",
+        "Calidad de datos",
+        "Sí",
+        "Barato de calcular y avisa qué fichas se quedaron viejas.",
+        "Sí",
+        "Los 17 proyectos están al 21-oct-2026 (levantamiento inicial). Empezará a ser útil cuando alguien actualice.",
+        "Todos al 21-oct",
+        "Lote 1 (aprobado; se calcula hoy)",
+        "Cuántos días pasaron desde que se actualizó el proyecto.",
+        "Detectar fichas olvidadas."
+      ],
+      [
+        "",
+        "Resumen por lote"
+      ],
+      [
+        "",
+        "Lote 1, aprobado: IND-04, IND-05, IND-14, IND-06 e IND-16 (actividades, horas, fichas, ediciones y días sin actualizar).\nLote 2, aprobado: IND-01, IND-02, IND-08, IND-11, IND-12 e IND-15 (personas, empresas, contratados, satisfacción, inversión ejecutada y datos verificados).\nIND-01 e IND-02 van en el lote 2 porque cuentan sin repetir y eso exige datos de los dueños; hoy hay solo conteos sueltos."
+      ],
+      [
+        "",
+        "Lote 1",
+        5
+      ],
+      [
+        "",
+        "Lote 2",
+        6
+      ],
+      [
+        "",
+        "Por definir",
+        0
+      ]
+    ],
+    "4 Decisiones": [
+      [
+        "Decisiones · estado al 12-nov-2026"
+      ],
+      [
+        "Primero lo que sigue pendiente; después lo ya decidido (en verde). Lo informado por Pasante A falta que quede en el acta."
+      ],
+      [
+        "#",
+        "Decisión",
+        "Mi propuesta",
+        "Quién decide",
+        "Cuándo",
+        "Estado"
+      ],
+      [
+        "PENDIENTES"
+      ],
+      [
+        "1",
+        "¿«Tipo de proyecto» se divide en dos campos: origen de los fondos y modalidad?",
+        "Dividirlo. «Quién paga» (CZFS, INFOTEP, MICM) pasa a F08, que ahora admite varios financiadores. «Cómo se ejecuta» (recurrente, licitación pública) pasa a Modalidad (F24).",
+        "Marcos",
+        "Vie 30-oct",
+        "Pendiente: no se ha respondido."
+      ],
+      [
+        "8",
+        "¿Cuál es la fecha de salida en vivo de Business Central?",
+        "Preguntar. Los documentos dan 1-abr-2027, 28-ene o 30-mar, y de eso depende cuándo se llena el campo F21.",
+        "Marcos",
+        "Vie 30-oct",
+        "El proyecto aún no está confirmado: la fecha queda como futura, por confirmar."
+      ],
+      [
+        "9",
+        "¿El BootCamp Tecnológico queda bajo Emprendimiento o bajo el Laboratorio de Innovación?",
+        "La pizarra lo pone bajo Emprendimiento (CZFS), con MICM como patrocinador que se sumó. Antes se dijo que es del Laboratorio. Confirmar y registrarlo como componente (-Cnn) de un solo proyecto.",
+        "Marcos",
+        "Vie 6-nov",
+        "Pendiente: falta confirmar si el BootCamp va con Emprendimiento o con el Laboratorio de Innovación."
+      ],
+      [
+        "DECIDIDAS"
+      ],
+      [
+        "2",
+        "¿Se amplía la lista de Estado?",
+        "Sí: añadir En diseño, Propuesta presentada y En evaluación. «Activo» y «recurrente» pasan al campo Modalidad.",
+        "Marcos",
+        "Vie 30-oct",
+        "Aprobada por Marcos (6-nov). Dejar «Activo» y «recurrente» en Modalidad."
+      ],
+      [
+        "3",
+        "¿Cada dato lleva su propio nivel de confianza, fuente y ruta, como en la Base?",
+        "Sí. Es lo que ya usa la Gerencia y evita esconder los huecos con un solo nivel por proyecto.",
+        "Marcos y Sonya",
+        "Vie 30-oct",
+        "Aprobada por Marcos (6-nov)."
+      ],
+      [
+        "4",
+        "¿Qué unidad estándar se usa para contar personas y quién guarda un identificador por participante?",
+        "Una lista de unidades (personas, empresas, instituciones, actividades, horas, ediciones). El identificador, en un registro aparte con acceso restringido y solo después del acuerdo D4.",
+        "Sonya y Marcos",
+        "Vie 6-nov (D3)",
+        "Aprobada por Marcos (6-nov): lo dejó a criterio de Pasante A, con la propuesta tal como está."
+      ],
+      [
+        "5",
+        "¿Los componentes (Temas Actuales, Visitas, COOP) son filas aparte con código -C01 o solo texto dentro del proyecto?",
+        "Filas aparte. Código del proyecto + «_» + abreviatura corta, y un campo «proyecto padre». El BootCamp se resuelve aparte (decisión 9).",
+        "Marcos con Pasante B (D2)",
+        "Vie 30-oct",
+        "Decidida por el asistente, por delegación de Marcos (informado por Pasante A): filas aparte con código del proyecto + «_» + abreviatura (hoja 1). Marcos puede revisarla."
+      ],
+      [
+        "6",
+        "¿Se aprueban los 11 indicadores propuestos como comunes?",
+        "Aprobar los 11 indicadores comunes. Lote 1: IND-04, 05, 14, 06 y 16. Lote 2: IND-01, 02, 08, 11, 12 y 15. IND-03 se junta con IND-02.",
+        "Marcos con Sonya (D3)",
+        "Vie 6-nov",
+        "Aprobados los 11 indicadores (6-nov). IND-01 e IND-02 van en el lote 2, decisión del asistente por delegación de Marcos. Marcos puede revisarla."
+      ],
+      [
+        "7",
+        "¿Quién valida la «Línea del PE» de cada proyecto?",
+        "Que la Dirección Ejecutiva valide las 15 que hoy están estimadas. Hasta entonces el campo no es obligatorio.",
+        "Marcos",
+        "Por definir",
+        "Marcos la valida (6-nov)."
+      ],
+      [
+        "10",
+        "¿Qué base de datos y qué plataforma se usan para el sistema?",
+        "Preguntar a Juanel Santana (TI), que viene a la sesión. Marcos dijo que se usará la base del sistema de referencia. Mientras tanto, seguir con Microsoft 365 y el Kit como registro provisional (D1).",
+        "Marcos con Juanel Santana (TI)",
+        "Vie 6-nov",
+        "Decidido: PostgreSQL (6-nov). La plataforma (D1) la confirman Marcos y Juanel."
+      ],
+      [
+        "11",
+        "¿Con qué año se arma el código si no se sabe cuándo empezó el proyecto?",
+        "Se usa el año en que empieza la etapa (regla de Marcos). Reemplaza mi propuesta de usar el año de registro.",
+        "Marcos",
+        "Vie 6-nov",
+        "Resuelta: se usa el año en que empieza la etapa, no el año de registro (hoja 1)."
+      ]
+    ],
+    "5 Listas": [
+      [
+        "Listas de valores (propuestas)"
+      ],
+      [
+        "Ninguna está aprobada. La lista de estados depende de la decisión 2; las unidades, de la decisión 4."
+      ],
+      [
+        "Estado",
+        "Modalidad",
+        "Unidad",
+        "Confianza",
+        "Financiador",
+        "Línea"
+      ],
+      [
+        "En diseño",
+        "Proyecto único (con cierre)",
+        "personas",
+        "Verificado",
+        "CZFS",
+        "PRY · Capex Proyectos"
+      ],
+      [
+        "Propuesta presentada",
+        "Recurrente anual",
+        "empresas",
+        "Estimado",
+        "INFOTEP",
+        "EDU · EduCapex (2027)"
+      ],
+      [
+        "En evaluación",
+        "Licitación pública",
+        "instituciones",
+        "Sin dato",
+        "MICM",
+        "EVT · Capex Eventos (2027)"
+      ],
+      [
+        "En ejecución",
+        "",
+        "actividades",
+        "",
+        "AFP Siembra"
+      ],
+      [
+        "En cartera",
+        "",
+        "horas",
+        "",
+        "MINERD"
+      ],
+      [
+        "Cerrado",
+        "",
+        "ediciones"
+      ],
+      [
+        "Cancelado",
+        "",
+        "RD$"
+      ]
+    ],
+    "6 Fichas piloto": [
+      [
+        "1 · Las tres fichas piloto"
+      ],
+      [
+        "Amarillo = hueco. «NUEVA» = casilla que no estaba en el kit original."
+      ],
+      [
+        "Casilla",
+        "Acuerdo Academia–Empresa",
+        "Futuros Empresarios",
+        "Cometas de Esperanza"
+      ],
+      [
+        "Código (F01)",
+        "PRY_AcaEmp_2019",
+        "PRY_FutEmp_2013",
+        "PRY_Cometas_2026"
+      ],
+      [
+        "Nombre (F02)",
+        "Acuerdo Academia–Empresa (PUCMM)",
+        "Desarrollo Tecnológico: Futuros Empresarios (DTE)",
+        "Cometas de Esperanza (MINERD), escuela de 16 aulas"
+      ],
+      [
+        "Otros nombres (F23) NUEVA",
+        "Academia-Empresa (PUCMM); Proyecto Acuerdo Academia-Empresa (PUCMM-Gestión)",
+        "Futuros Empresarios; código PRS-DTE",
+        "Escuela / Centro Educativo Integral Cometas de Esperanza"
+      ],
+      [
+        "Tipo (F04)",
+        "RSC CZFS: proyecto gestado por CZFS, patrocinado en su programa de RSC y ejecutado por Capex",
+        "Programa recurrente de RSC (verano), dentro de la línea «Parque Productivo, Inclusivo y Seguro»",
+        "Obra de infraestructura escolar del MINERD. Participación de FUNCAPEX/CZFS: por definir"
+      ],
+      [
+        "Modalidad (F24) NUEVA",
+        "Recurrente anual",
+        "Recurrente anual",
+        "Proyecto único (con cierre)"
+      ],
+      [
+        "Estado (F05)",
+        "En ejecución (al 21-oct-2026). Subproyectos: Temas Actuales activo; Visitas Técnicas consolidado; COOP requiere fortalecimiento",
+        "Activo. Edición 2026 cerrada el 13-ago-2026",
+        "En cartera, en fase de cotización con constructoras. Cotizaciones recibidas: Sin dato"
+      ],
+      [
+        "Fecha de inicio (F06)",
+        "2019 (no se encontró el convenio original)",
+        "2013 (primera cohorte jun-2013)",
+        "9-sep-2026 (MINERD entregó los documentos)"
+      ],
+      [
+        "Fecha de cierre (F07)",
+        "Recurrente (sin cierre)",
+        "Recurrente, sin cierre. Edición 2027 programada jul–ago",
+        "Sin dato"
+      ],
+      [
+        "Financiadores: quién pone los fondos (F08)",
+        "CZFS (pone los fondos; Capex ejecuta)",
+        "CZFS; INFOTEP (desde 2013); AFP Siembra (2024–2026). Son varios financiadores y cada uno aporta su parte",
+        "MINERD es titular de la obra. Quién financia la ejecución: Sin dato"
+      ],
+      [
+        "Responsable en Capex (F10)",
+        "Operaciones Académicas (Estimado: ningún documento nombra al responsable; el formulario CRP-PRY-FRM-16 está vacío)",
+        "Gerencia de Innovación",
+        "Gerencia de Operaciones"
+      ],
+      [
+        "Dueño de datos (F25) NUEVA",
+        "Aurelisa Batista, Coord. Senior de Operaciones Académicas (Estimado)",
+        "Alfredo Torres, Gerente Senior de Innovación",
+        "Marcos Ruiz, Gerencia de Operaciones"
+      ],
+      [
+        "Población objetivo (F11)",
+        "Estudiantes de Ingeniería Industrial de la PUCMM; empresas del PIVEM",
+        "Jóvenes de 14 a 19 años",
+        "Estudiantes del sector Cienfuegos (Rafey), Santiago"
+      ],
+      [
+        "Incluye menores de 18 (F26) NUEVA",
+        "No (son universitarios; confirmar)",
+        "Sí (solo totales, Ley 172-13)",
+        "Sí (beneficiarios, solo totales)"
+      ],
+      [
+        "Territorio (F12)",
+        "Santiago · Parque Industrial Víctor Espaillat Mera (PIVEM) y campus PUCMM",
+        "Santiago. En 2025 también Santo Domingo, La Vega, Sajoma y Jánico",
+        "Sector Cienfuegos (Rafey), Santiago, Distrito Educativo 08-04"
+      ],
+      [
+        "Componentes (F27) NUEVA",
+        "PRY_AcaEmp_2019_TemAct · PRY_AcaEmp_2019_VisTec · PRY_AcaEmp_2019_COOP",
+        "Ninguno",
+        "Ninguno"
+      ],
+      [
+        "Aliados (F09)",
+        "PUCMM (aliado académico); 11 empresas del PIVEM vinculadas 2024–2026 (10 anfitrionas de visitas y 1 receptora de perfiles COOP); Regional 08 de Educación",
+        "INFOTEP, AFP Siembra, CZFS; PUCMM (sede de la graduación 2026); Centro León (cierre 2026)",
+        "MINERD (DGMIE y DIE); CZFS; constructoras cotizantes Sahdala Jorge Ingeniería y Senco Engineering Group; relación con el Hub Educativo"
+      ],
+      [
+        "Metas (F13)",
+        "Ver hoja 2 Cifras",
+        "Sin dato: el programa no tiene meta propia (la línea tiene 400 personas en 2026 y 2,000 en 2027)",
+        "3 bloques de 3 niveles: 16 aulas, comedor para 164 personas, biblioteca y laboratorio"
+      ],
+      [
+        "Productos (F14)",
+        "Ver hoja 2 Cifras. Acumulado 2024–2026: 225 estudiantes en visitas, 10 empresas anfitrionas, 11 temas, 7 pasantes",
+        "Cursos de 30 h (2 rutas por edición), graduación y cierre",
+        "Planos convertidos a DWG (entregados 1-oct-2026) y 2 NDA con constructoras"
+      ],
+      [
+        "Resultados (F15)",
+        "3 de 7 pasantes del COOP contratados (2 por CZFS en 2024, 1 por Capex en 2025); 3 empresas repiten como anfitrionas",
+        "123 graduandos en 2025; 95 en 2024; 1,959 acumulados 2013–2025 (el Documento Maestro dice 1,960)",
+        "Sin dato (la obra no ha empezado)"
+      ],
+      [
+        "Inversión aprobada, dinero del financiador (F16)",
+        "RD$500,000 en 2026; RD$500,000 en 2027; RD$550,000 en 2025, del financiador CZFS. Es presupuesto, no aprobación formal del Consejo",
+        "Sin partida propia: está dentro del presupuesto de la línea (conferencista RD$20,000 + refrigerios RD$40,000)",
+        "RD$115,247,144.09. Es el presupuesto de la obra del MINERD: dinero del MINERD, no de Capex"
+      ],
+      [
+        "Línea del Plan Estratégico (F20)",
+        "POS-3 Generamos Impacto Sostenible (principal, a validar por la DE; Estimado); secundarias POS-4 Alianzas y POS-1 Transformamos Talento",
+        "POS-3 Generamos Impacto Sostenible (criterio del levantamiento, no validado por la DE; Estimado)",
+        "POS-3 (primaria); POS-4 Alianzas; SOS-3 si FUNCAPEX ejecuta infraestructura (criterio del levantamiento, no validado por la DE)"
+      ],
+      [
+        "Inversión ejecutada, dinero del financiador (F17)",
+        "Sin dato",
+        "Sin dato",
+        "Sin dato"
+      ]
+    ],
+    "7 Cifras piloto": [
+      [
+        "2 · Cifras separadas"
+      ],
+      [
+        "Antes estaban escondidas dentro de frases. Ahora cada número tiene su año y su unidad, y se puede sumar."
+      ],
+      [
+        "Proyecto",
+        "Tipo",
+        "Año",
+        "Número",
+        "Unidad"
+      ],
+      [
+        "Academia–Empresa",
+        "Meta",
+        2026,
+        3,
+        "visitas técnicas"
+      ],
+      [
+        "Academia–Empresa",
+        "Meta",
+        2026,
+        60,
+        "estudiantes"
+      ],
+      [
+        "Academia–Empresa",
+        "Meta",
+        2027,
+        200,
+        "personas"
+      ],
+      [
+        "Academia–Empresa",
+        "Resultado",
+        2024,
+        68,
+        "estudiantes en visitas a 2 empresas"
+      ],
+      [
+        "Academia–Empresa",
+        "Resultado",
+        2024,
+        6,
+        "pasantías COOP"
+      ],
+      [
+        "Academia–Empresa",
+        "Resultado",
+        2025,
+        80,
+        "estudiantes en visitas a empresas"
+      ],
+      [
+        "Academia–Empresa",
+        "Resultado",
+        2025,
+        1,
+        "pasantía"
+      ],
+      [
+        "Academia–Empresa",
+        "Resultado",
+        2026,
+        77,
+        "estudiantes en 6 visitas a 6 empresas (ene–sep)"
+      ],
+      [
+        "Academia–Empresa",
+        "Resultado",
+        "2024–2026",
+        225,
+        "estudiantes en visitas (acumulado)"
+      ],
+      [
+        "Academia–Empresa",
+        "Resultado",
+        "2024–2026",
+        7,
+        "pasantes COOP (3 contratados)"
+      ],
+      [
+        "Academia–Empresa",
+        "Inversión aprobada (RD$)",
+        2026,
+        500000,
+        "RD$"
+      ],
+      [
+        "Academia–Empresa",
+        "Inversión aprobada (RD$)",
+        2027,
+        500000,
+        "RD$"
+      ],
+      [
+        "Academia–Empresa",
+        "Inversión aprobada (RD$)",
+        2025,
+        550000,
+        "RD$"
+      ],
+      [
+        "Futuros Empresarios",
+        "Resultado",
+        2024,
+        95,
+        "graduandos"
+      ],
+      [
+        "Futuros Empresarios",
+        "Resultado",
+        2025,
+        123,
+        "graduandos"
+      ],
+      [
+        "Futuros Empresarios",
+        "Resultado",
+        "2013–2025",
+        1959,
+        "graduandos acumulados (DM dice 1,960)"
+      ],
+      [
+        "Cometas de Esperanza",
+        "Meta",
+        "obra",
+        16,
+        "aulas"
+      ],
+      [
+        "Cometas de Esperanza",
+        "Meta",
+        "obra",
+        164,
+        "comensales (comedor)"
+      ],
+      [
+        "Cometas de Esperanza",
+        "Inversión aprobada (RD$)",
+        "2026",
+        115247144.09,
+        "RD$ (presupuesto de terceros, MINERD)"
+      ]
+    ],
+    "8 Huecos piloto": [
+      [
+        "3 · Qué falta y a quién preguntar"
+      ],
+      [
+        "Las preguntas están escritas para leerlas tal cual a la persona."
+      ],
+      [
+        "Proyecto",
+        "Casilla",
+        "Qué pasa",
+        "A quién preguntar",
+        "Pregunta lista para usar"
+      ],
+      [
+        "Academia–Empresa",
+        "Inversión ejecutada",
+        "No hay cifra de lo gastado",
+        "Contabilidad",
+        "¿Cuánto se gastó en el Acuerdo Academia–Empresa en 2025 y 2026? Lo necesito por año."
+      ],
+      [
+        "Academia–Empresa",
+        "Menores de 18",
+        "La Base no dice si hay menores",
+        "Aurelisa Batista",
+        "¿En este acuerdo participa algún menor de 18 años, o solo universitarios?"
+      ],
+      [
+        "Futuros Empresarios",
+        "Meta propia",
+        "Solo existe la meta de toda la línea",
+        "Alfredo Torres",
+        "¿Futuros Empresarios tiene una meta anual propia, o se mide solo dentro de la línea?"
+      ],
+      [
+        "Futuros Empresarios",
+        "Partida de presupuesto",
+        "Está mezclado dentro de la línea",
+        "Contabilidad / Alfredo Torres",
+        "¿Hay una partida solo para Futuros Empresarios, o va dentro del presupuesto de la línea?"
+      ],
+      [
+        "Futuros Empresarios",
+        "Graduandos acumulados",
+        "Dos documentos dicen 1,959 y 1,960",
+        "Alfredo Torres",
+        "¿Cuál es la cifra oficial de graduandos 2013–2025: 1,959 o 1,960?"
+      ],
+      [
+        "Futuros Empresarios",
+        "Inversión ejecutada",
+        "No hay cifra de lo gastado",
+        "Contabilidad",
+        "¿Cuánto se gastó en la edición 2025 y 2026?"
+      ],
+      [
+        "Cometas de Esperanza",
+        "Cierre",
+        "Sin fecha prevista",
+        "Marcos Ruiz",
+        "¿Hay fecha estimada de cierre de la obra?"
+      ],
+      [
+        "Cometas de Esperanza",
+        "Quién financia",
+        "Solo se sabe quién es dueño de la obra (MINERD)",
+        "Marcos Ruiz",
+        "¿Quién paga la construcción y cuál es la parte de FUNCAPEX/CZFS?"
+      ],
+      [
+        "Cometas de Esperanza",
+        "Cotizaciones",
+        "No se sabe si ya llegaron",
+        "Marcos Ruiz",
+        "¿Las constructoras (Sahdala Jorge y Senco) ya enviaron sus cotizaciones?"
+      ],
+      [
+        "Cometas de Esperanza",
+        "Aporte de cada financiador (monto por financiador)",
+        "RD$115 M es del MINERD, no de FUNCAPEX",
+        "Marcos Ruiz / Contabilidad",
+        "¿Cuánto de ese presupuesto lo pone FUNCAPEX, si algo?"
+      ],
+      [
+        "Cometas de Esperanza",
+        "Resultados / Inversión ejecutada",
+        "Aún no aplica o no hay dato",
+        "Marcos Ruiz",
+        "¿Qué se considera un resultado en esta obra y cuándo se mide?"
+      ]
+    ],
+    "9 Comparación piloto": [
+      [
+        "4 · Comparación de huecos"
+      ],
+      [
+        "Se cuenta solo con fórmula desde la hoja 3 Huecos."
+      ],
+      [
+        "Proyecto",
+        "Huecos que hay",
+        "Lectura"
+      ],
+      [
+        "Academia–Empresa",
+        2,
+        "Casi completo: falta el gasto."
+      ],
+      [
+        "Futuros Empresarios",
+        4,
+        "Medio: falta meta propia, partida y gasto."
+      ],
+      [
+        "Cometas de Esperanza",
+        5,
+        "El más vacío: está empezando."
+      ],
+      [
+        "Total",
+        11
+      ],
+      [
+        "«Inversión ejecutada» falta en los 3 proyectos: pedirla a Contabilidad, por financiador."
+      ]
+    ],
+    "10 Abreviaturas": [
+      [
+        "Abreviaturas de los proyectos"
+      ],
+      [
+        "PPIS, AcaEmp y EduEmp vienen de la observación recibida. Las demás las propuso el asistente (por delegación de Marcos). El año sale de la Base; si no se sabe, el código espera el año de la etapa."
+      ],
+      [
+        "N.º",
+        "Proyecto (Base de Datos Cartera v1)",
+        "Abreviatura",
+        "Año de la etapa (Base)",
+        "Código",
+        "Origen"
+      ],
+      [
+        1,
+        "Educación para la Empleabilidad",
+        "EduEmp",
+        "2016 o 2018 (la Base trae dos años)",
+        "Falta confirmar el año",
+        "Observación"
+      ],
+      [
+        2,
+        "Parque Productivo, Inclusivo y Seguro (PPIS)",
+        "PPIS",
+        "Sin dato",
+        "Falta el año",
+        "Observación"
+      ],
+      [
+        3,
+        "Acuerdo Academia–Empresa CZFS · PUCMM",
+        "AcaEmp",
+        "2019",
+        "PRY_AcaEmp_2019",
+        "Observación"
+      ],
+      [
+        4,
+        "Comunidad de Emprendedores",
+        "ComEmp",
+        "Sin dato",
+        "Falta el año",
+        "Propuesta"
+      ],
+      [
+        5,
+        "Medio Ambiente",
+        "MedAmb",
+        "2027 (previsto)",
+        "PRY_MedAmb_2027",
+        "Propuesta"
+      ],
+      [
+        6,
+        "Desarrollo Tecnológico: Futuros Empresarios (DTE)",
+        "FutEmp",
+        "2013",
+        "PRY_FutEmp_2013",
+        "Propuesta"
+      ],
+      [
+        7,
+        "Laboratorio de Innovación (UNILAB)",
+        "UNILAB",
+        "2024",
+        "PRY_UNILAB_2024",
+        "Propuesta"
+      ],
+      [
+        8,
+        "Taller de Padres: Viviendo en Valores",
+        "TalPad",
+        "2014",
+        "PRY_TalPad_2014",
+        "Propuesta"
+      ],
+      [
+        9,
+        "BootCamp Tecnológico (MICM)",
+        "BootTec",
+        "Sin dato (ejecución no iniciada)",
+        "Falta el año",
+        "Propuesta"
+      ],
+      [
+        10,
+        "Diplomados INFOTEP",
+        "DipInf",
+        "Convenio vigente desde 2024 o antes",
+        "Falta confirmar el año",
+        "Propuesta"
+      ],
+      [
+        11,
+        "Portafolio estratégico FUNCAPEX–INAFOCAM 2026",
+        "PortIna",
+        "2026",
+        "PRY_PortIna_2026",
+        "Propuesta"
+      ],
+      [
+        12,
+        "INAFOCAM · Diplomado en Robótica Educativa (licitación)",
+        "RobEdu",
+        "2026",
+        "PRY_RobEdu_2026",
+        "Propuesta"
+      ],
+      [
+        13,
+        "INAFOCAM · Diplomado para Dinamizadores y Coordinadores TIC (licitación)",
+        "DinTIC",
+        "2026",
+        "PRY_DinTIC_2026",
+        "Propuesta"
+      ],
+      [
+        14,
+        "Cometas de Esperanza (MINERD)",
+        "Cometas",
+        "2026",
+        "PRY_Cometas_2026",
+        "Propuesta"
+      ],
+      [
+        15,
+        "Cogestión Politécnico Víctor Espaillat Mera",
+        "CogPol",
+        "2026",
+        "PRY_CogPol_2026",
+        "Propuesta"
+      ],
+      [
+        16,
+        "Hub Educativo / Hub de Innovación y Conocimiento",
+        "HubEdu",
+        "2026",
+        "PRY_HubEdu_2026",
+        "Propuesta"
+      ],
+      [
+        17,
+        "EcoPark PIVEM",
+        "EcoPark",
+        "Sin dato",
+        "Falta el año",
+        "Propuesta"
+      ],
+      [
+        "Componentes de Academia–Empresa: _TemAct (Temas Actuales), _VisTec (Visitas Técnicas al PIVEM) y _COOP (Proyecto COOP)."
+      ]
+    ],
+    "11 Registro maestro": [
+      [
+        "Registro maestro: lo que quedó montado"
+      ],
+      [
+        "Base de datos PostgreSQL con formularios y permisos de prueba. Está en el paquete Registro-Maestro-Capex.zip."
+      ],
+      [
+        "Parte",
+        "Qué hace",
+        "Estado"
+      ],
+      [
+        "Registro maestro",
+        "Una sola tabla de proyectos y componentes. Cada componente apunta a su proyecto y lleva su código.",
+        "Probado"
+      ],
+      [
+        "Validaciones",
+        "Rechaza códigos mal escritos o repetidos, un INICIO distinto a la línea, estados y modalidades fuera de la lista, y componentes mal armados. El código no se cambia ni se reutiliza y los proyectos no se borran.",
+        "Probado"
+      ],
+      [
+        "Historial de versiones",
+        "Cada alta o cambio guarda una versión completa (quién, cuándo y por qué) y el detalle campo por campo. El historial no se puede editar ni borrar. Si una ficha validada cambia, el sello se retira.",
+        "Probado"
+      ],
+      [
+        "Formulario de alta",
+        "Registra un proyecto o un componente. Arma el código con INICIO, abreviatura y año, y muestra la vista previa.",
+        "Probado en el navegador con datos reales; el servidor no se pudo ejecutar aquí"
+      ],
+      [
+        "Formulario de actualización",
+        "Cambia la ficha y exige escribir el motivo. Queda en el historial.",
+        "Probado en el navegador con datos reales; el servidor no se pudo ejecutar aquí"
+      ],
+      [
+        "Fichas piloto cargadas",
+        "Academia–Empresa (con 3 componentes), Futuros Empresarios y Cometas de Esperanza, con 87 datos, 21 vacíos y sus financiadores y montos.",
+        "Probado"
+      ],
+      [
+        "Permisos",
+        "Ver la tabla de abajo. Se hacen cumplir en la base de datos y en el servidor.",
+        "Propuesta: Marcos debe confirmarla"
+      ],
+      [
+        "Quién puede hacer qué (propuesta)"
+      ],
+      [
+        "Acción",
+        "Solo lectura",
+        "Registrador",
+        "Editor",
+        "Administrador"
+      ],
+      [
+        "Consultar fichas",
+        "Sí",
+        "Sí",
+        "Sí",
+        "Sí"
+      ],
+      [
+        "Registrar proyecto o componente",
+        "No",
+        "Sí",
+        "Sí",
+        "Sí"
+      ],
+      [
+        "Capturar datos",
+        "No",
+        "Sí",
+        "Sí",
+        "Sí"
+      ],
+      [
+        "Actualizar ficha",
+        "No",
+        "No",
+        "Sí",
+        "Sí"
+      ],
+      [
+        "Verificar datos y resolver vacíos",
+        "No",
+        "No",
+        "Sí",
+        "Sí"
+      ],
+      [
+        "Aprobar (sello «Validado por Gerencia»)",
+        "No",
+        "No",
+        "No",
+        "Sí"
+      ],
+      [
+        "Usuarios y listas",
+        "No",
+        "No",
+        "No",
+        "Sí"
+      ],
+      [
+        "Lo que falta para usarlo de verdad: el inicio de sesión real de la organización, los usuarios reales, dónde se monta (decide Marcos con Juanel) y probar el servidor al instalarlo."
+      ]
+    ]
+  }
+}

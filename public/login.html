@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iniciar sesión · Trazabilidad FUNCAPEX</title>
+<link rel="icon" href="assets/capex-logo.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body class="login-body">
+
+<div class="login-shell">
+
+  <aside class="login-brand">
+    <div class="brand-logo">
+      <img src="assets/logo.png" alt="CAPEX · Innovación y Capacitación Profesional">
+    </div>
+    <h1 class="brand-title">Trazabilidad de los proyectos de FUNCAPEX</h1>
+  </aside>
+
+  <main class="card-login">
+
+    <div class="logo">
+      <img src="assets/logo.png" alt="CAPEX · Innovación y Capacitación Profesional">
+    </div>
+
+    <!-- ===== Paso 1: correo ===== -->
+    <section class="step active" id="paso1">
+      <h2 class="login-title">Inicia sesión</h2>
+      <p class="lead">Ingresa tu correo institucional para continuar.</p>
+
+      <div class="error-box" id="error1" role="alert">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5M12 16v.5"/>
+        </svg>
+        <span id="errorText1"></span>
+      </div>
+
+      <form id="formCorreo" novalidate>
+        <div class="field">
+          <label for="correo">Correo institucional</label>
+          <input type="email" id="correo" name="correo"
+                 autocomplete="username" placeholder="nombre@capex.do"
+                 spellcheck="false" autofocus>
+        </div>
+        <button type="submit" class="btn btn-block" id="btnSiguiente">Siguiente</button>
+      </form>
+    </section>
+
+    <!-- ===== Paso 2: contraseña ===== -->
+    <section class="step" id="paso2">
+      <h2 class="login-title">Confirma tu identidad</h2>
+      <p class="lead">Escribe la contraseña de tu cuenta para entrar al panel.</p>
+
+      <div class="identity">
+        <div class="identity-avatar" id="idAvatar">
+          <svg fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14a5 5 0 100-10 5 5 0 000 10zM4 21v-1a6 6 0 016-6h4a6 6 0 016 6v1"/>
+          </svg>
+        </div>
+        <div class="identity-info">
+          <p class="identity-mail" id="idCorreo"></p>
+          <p class="identity-role">Cuenta FUNCAPEX</p>
+        </div>
+        <button type="button" class="identity-change" id="cambiar">Cambiar</button>
+      </div>
+
+      <div class="error-box" id="error2" role="alert">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5M12 16v.5"/>
+        </svg>
+        <span id="errorText2"></span>
+      </div>
+
+      <form id="formClave" novalidate>
+        <div class="field">
+          <label for="clave">Contraseña</label>
+          <input type="password" id="clave" name="clave"
+                 autocomplete="current-password" placeholder="">
+        </div>
+        <button type="submit" class="btn btn-block" id="btnEntrar">Iniciar sesión</button>
+      </form>
+
+      <div class="foot">
+        <a href="#" onclick="return false">¿Olvidaste tu contraseña?</a>
+      </div>
+    </section>
+
+  </main>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  var correo = $('correo');
+  var clave = $('clave');
+  var btnSiguiente = $('btnSiguiente');
+  var paso1 = $('paso1'), paso2 = $('paso2');
+  var candidato = null;
+
+  function error(n, msg) {
+    $('errorText' + n).textContent = msg;
+    $('error' + n).classList.add('show');
+  }
+  function limpiar(n) { $('error' + n).classList.remove('show'); }
+  function irA(seccion) {
+    [paso1, paso2].forEach(function (s) { s.classList.remove('active'); });
+    seccion.classList.add('active');
+  }
+
+  // Si ya hay sesión, entra directo.
+  fetch('/api/me').then(function (r) {
+    if (r.ok) window.location.replace('/');
+  }).catch(function () {});
+
+  correo.addEventListener('input', function () { limpiar(1); });
+
+  function irAPaso2() {
+    var mail = correo.value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) {
+      error(1, 'Escribe un correo válido.');
+      return false;
+    }
+    candidato = mail;
+    $('idCorreo').textContent = mail;
+    clave.value = '';
+    limpiar(2);
+    irA(paso2);
+    clave.focus();
+    return true;
+  }
+
+  $('formCorreo').addEventListener('submit', function (e) {
+    e.preventDefault();
+    irAPaso2();
+  });
+
+  $('cambiar').addEventListener('click', function () {
+    candidato = null;
+    clave.value = '';
+    limpiar(2);
+    irA(paso1);
+    correo.focus();
+    correo.select();
+  });
+
+  clave.addEventListener('input', function () { limpiar(2); });
+
+  $('formClave').addEventListener('submit', function (e) {
+    e.preventDefault();
+    limpiar(2);
+
+    if (!clave.value) {
+      error(2, 'Escribe tu contraseña.');
+      return;
+    }
+
+    var btn = $('btnEntrar');
+    btn.disabled = true;
+
+    fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: candidato, password: clave.value })
+    }).then(function (r) {
+      return r.json().then(function (data) { return { ok: r.ok, data: data }; });
+    }).then(function (res) {
+      if (!res.ok) throw new Error(res.data.error || 'No se pudo iniciar sesión.');
+      window.location.href = '/';
+    }).catch(function (err) {
+      error(2, err.message);
+      clave.value = '';
+      clave.focus();
+      btn.disabled = false;
+    });
+  });
+})();
+</script>
+
+</body>
+</html>
