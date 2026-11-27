@@ -2002,16 +2002,55 @@
     };
 
     let seqPreview = 0;
+    const descargarInforme = async (q, formato = state.exportar.formato) => {
+      const esPresentacion = formato === "pptx";
+      const ruta = esPresentacion ? "powerpoint" : "excel";
+      const extension = esPresentacion ? "pptx" : "xlsx";
+      const boton = $("#exp-descargar");
+      if (boton) {
+        boton.disabled = true;
+        boton.innerHTML = `${icon("descargar")}Preparando archivo…`;
+      }
+      try {
+        const res = await fetch(`/api/informes/${ruta}?${q}`, { credentials: "same-origin" });
+        if (!res.ok) {
+          let datos = null;
+          try { datos = await res.json(); } catch { /* respuesta no JSON */ }
+          throw new Error(datos?.detalle || datos?.error || `No se pudo generar el archivo (${res.status}).`);
+        }
+        const blob = await res.blob();
+        const nombre = res.headers.get("content-disposition")?.match(/filename="?([^";]+)"?/i)?.[1] || `Informe-FUNCAPEX.${extension}`;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = nombre;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (err) {
+        toast(err?.message || "No se pudo descargar el archivo.", "error");
+      } finally {
+        if (boton) {
+          boton.disabled = false;
+          boton.innerHTML = `${icon("descargar")}Descargar ${state.exportar.formato === "pptx" ? "presentación" : "Excel"}`;
+        }
+      }
+    };
+
     const actualizar = async () => {
       const mine = ++seqPreview;
       const q = queryExportar();
       const excel = $("#exp-excel"), pptx = $("#exp-pptx"), descargar = $("#exp-descargar");
-      if (excel) excel.href = "/api/informes/excel?" + q;
-      if (pptx) pptx.href = "/api/informes/powerpoint?" + q;
-      if (descargar) {
-        descargar.onclick = () => { window.location.href = `/api/informes/${state.exportar.formato}?${q}`; };
-        descargar.innerHTML = `${icon("descargar")}Descargar ${state.exportar.formato === "pptx" ? "presentación" : "Excel"}`;
+      if (excel) {
+        excel.href = "/api/informes/excel?" + q;
+        excel.onclick = (e) => { e.preventDefault(); descargarInforme(q, "xlsx"); };
       }
+      if (pptx) {
+        pptx.href = "/api/informes/powerpoint?" + q;
+        pptx.onclick = (e) => { e.preventDefault(); descargarInforme(q, "pptx"); };
+      }
+      if (descargar) descargar.onclick = () => descargarInforme(q);
       const lx = $("#exp-fmt-xlsx-label"), lp = $("#exp-fmt-pptx-label");
       if (lx) lx.classList.toggle("btn-ghost", state.exportar.formato === "pptx");
       if (lp) lp.classList.toggle("btn-ghost", state.exportar.formato !== "pptx");

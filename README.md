@@ -34,7 +34,8 @@ npm start
 
 1. Crea una cuenta en <https://render.com> y conecta tu GitHub.
 2. Elige **New → Web Service** y selecciona el repo `aybarrosalin-cloud/capex`.
-3. Render detecta `render.yaml` con `npm install` y `npm start` ya configurados.
+3. Render detecta `render.yaml`: instala Node y las librerías de exportación desde
+   `requirements.txt`, y arranca con `npm start`.
 4. En **Environment** completa dos valores, sin subirlos al repositorio:
    - `DATABASE_URL`: la cadena de Neon con `sslmode=verify-full`.
    - `GEMINI_API_KEY`: tu clave de <https://aistudio.google.com/apikey>.
@@ -45,8 +46,8 @@ npm start
    el distintivo debe mostrar `Gemini · gemini-3.5-flash-lite`.
 
 El plan gratuito suspende el servicio por inactividad; el primer acceso puede tardar unos
-segundos. Las exportaciones a Excel y PowerPoint necesitan Python 3 con `openpyxl` y
-`python-pptx`; si no están, el resto de la aplicación funciona igual.
+segundos. Las exportaciones a Excel y PowerPoint se instalan solas en Render; en local
+necesitan Python 3 con `openpyxl` y `python-pptx`. Si faltan, el resto funciona igual.
 
 No pegues las claves en el repositorio ni en el chat.
 
@@ -215,7 +216,7 @@ cliente PostgreSQL con SSL, por ejemplo DBeaver o psql.
 Las descargas se generan en el servidor con **Python 3**. Hacen falta dos librerías:
 
 ```bash
-python -m pip install openpyxl python-pptx
+python -m pip install -r requirements.txt
 ```
 
 - `openpyxl` genera el archivo de Excel (.xlsx) con gráficos nativos.

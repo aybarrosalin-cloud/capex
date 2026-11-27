@@ -5,7 +5,7 @@ services:
     plan: free
     branch: main
     autoDeploy: true
-    buildCommand: npm install
+    buildCommand: 'npm install && (python3 -m pip install --user -r requirements.txt || python -m pip install --user -r requirements.txt)'
     startCommand: npm start
     healthCheckPath: /login.html
     envVars:
