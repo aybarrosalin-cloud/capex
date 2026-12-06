@@ -284,6 +284,13 @@ function detectarColumna(headers, opciones) {
     const hit = norm.find((h) => h.n === op || h.n.includes(op));
     if (hit) return hit.raw;
   }
+  // fallback tolerante: por tokens
+  for (const op of opciones) {
+    const tokens = op.split(" ").filter((t) => t.length >= 3);
+    if (!tokens.length) continue;
+    const hit = norm.find((h) => tokens.every((t) => h.n.includes(t)));
+    if (hit) return hit.raw;
+  }
   return null;
 }
 function parseCSVTexto(texto) {
@@ -395,22 +402,63 @@ async function parseArchivoImportado({ nombre, contenidoBase64, texto }) {
     fs.writeFileSync(tmp, buf);
     try {
       const py = `
-import json, sys
-from openpyxl import load_workbook
-wb = load_workbook(sys.argv[1], data_only=True)
-ws = wb.active
-rows = []
-for row in ws.iter_rows(values_only=True):
-    rows.append([("" if v is None else str(v)).strip() for v in row])
+import json, sys, zipfile, re
+from xml.etree import ElementTree as ET
+ns = {'a':'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
+def col_letters(cell):
+    m = re.match(r'([A-Z]+)', cell)
+    return m.group(1) if m else 'A'
+def col_index(letters):
+    n = 0
+    for c in letters:
+        n = n*26 + (ord(c)-64)
+    return n-1
+with zipfile.ZipFile(sys.argv[1]) as z:
+    names = z.namelist()
+    shared = []
+    if 'xl/sharedStrings.xml' in names:
+        sst = ET.fromstring(z.read('xl/sharedStrings.xml'))
+        for si in sst.findall('.//a:si', ns):
+            texts = []
+            for t in si.findall('.//a:t', ns):
+                texts.append(t.text or '')
+            shared.append(''.join(texts))
+    sheet_name = 'xl/worksheets/sheet1.xml'
+    if sheet_name not in names:
+        # buscar primera hoja
+        sheets = [n for n in names if n.startswith('xl/worksheets/sheet') and n.endswith('.xml')]
+        sheet_name = sheets[0] if sheets else None
+    rows = []
+    if sheet_name:
+        root = ET.fromstring(z.read(sheet_name))
+        for row in root.findall('.//a:sheetData/a:row', ns):
+            cells = {}
+            max_col = -1
+            for c in row.findall('a:c', ns):
+                ref = c.attrib.get('r','A1')
+                idx = col_index(col_letters(ref))
+                max_col = max(max_col, idx)
+                t = c.attrib.get('t')
+                v = c.find('a:v', ns)
+                is_el = c.find('a:is/a:t', ns)
+                if t == 's' and v is not None:
+                    val = shared[int(v.text)] if v.text is not None and int(v.text) < len(shared) else ''
+                elif t == 'inlineStr' and is_el is not None:
+                    val = is_el.text or ''
+                elif v is not None:
+                    val = v.text or ''
+                else:
+                    val = ''
+                cells[idx] = str(val).strip()
+            if max_col >= 0:
+                rows.append([cells.get(i,'') for i in range(max_col+1)])
 print(json.dumps(rows))
 `;
       const out = await correrPython(["-c", py, tmp], 60000);
       const rows = JSON.parse(out || "[]");
       return { proyectos: extraerProyectosDeObjetos(filasAObjetos(rows)), formato: "xlsx" };
     } catch (err) {
-      const msg = String(err?.message || err);
-      if (/No module named 'openpyxl'|openpyxl/i.test(msg)) throw new Error("No se pudo leer el Excel porque falta el componente de lectura. Prueba guardarlo como CSV o pega el texto.");
-      throw new Error("No se pudo leer el Excel. Revisa que el archivo tenga una tabla con nombres de proyecto.");
+      throw new Error("No se pudo leer el Excel. Prueba guardarlo como CSV o pega el texto.");
     } finally {
       try { fs.unlinkSync(tmp); } catch {}
     }
