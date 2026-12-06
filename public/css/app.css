@@ -782,6 +782,32 @@ tbody a{color:var(--fg);font-weight:600}
 .link.dim{stroke:#AFC2E8}
 .link-hit{pointer-events:stroke}
 
+/* --- legibilidad del mapa y lectura de preparación por indicador --- */
+.lineage-layout{grid-template-columns:minmax(0,1fr) minmax(280px,330px)}
+.lineage-inner{min-width:1580px}
+.lineage-cols{grid-template-columns:repeat(7,minmax(190px,1fr));gap:30px;min-width:1540px}
+.lineage-col{min-width:0;gap:14px}
+.lineage-col-head,.ln-node{min-width:0}
+.ln-node{overflow:hidden}
+.ln-node .ln-name,.ln-node .ln-meta>span:not(.ln-tag){min-width:0;overflow-wrap:anywhere;word-break:normal}
+.lineage-detail,.detail-field,.detail-field .v{min-width:0;overflow-wrap:anywhere}
+.lineage-canvas{scroll-behavior:smooth;overscroll-behavior:contain}
+.view[aria-busy="true"] .lineage-canvas{cursor:progress}
+.indicador-preparacion{margin:12px 0 10px;padding:10px 11px;border:1px solid var(--borde);border-radius:var(--radio-sm);background:#F8FAFD}
+.indicador-preparacion-top,.indicador-preparacion-caption{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.indicador-preparacion-top{font-size:10px;color:var(--marino);font-weight:700}
+.indicador-preparacion-top strong{font-size:10px;color:var(--fg2)}
+.indicador-preparacion-track{height:7px;margin:8px 0 6px;border-radius:8px;background:#E6EAF1;overflow:hidden}
+.indicador-preparacion-track span{display:block;height:100%;border-radius:inherit;transition:width .25s ease}
+.indicador-preparacion-caption{font-size:8.5px;color:var(--fg2);line-height:1.3}
+.indicador-preparacion-caption span:first-child{min-width:0;overflow-wrap:anywhere}
+.indicador-card{min-width:0;overflow:hidden}
+.indicador-card h3,.indicador-card p{min-width:0;overflow-wrap:anywhere}
+.indicador-card .row{align-items:flex-start;min-width:0}
+.indicador-card .row .k{flex:0 0 auto}
+.indicador-card .row .v{min-width:0;overflow-wrap:anywhere;word-break:normal}
+@media(max-width:900px){.lineage-layout{grid-template-columns:minmax(0,1fr)}.lineage-detail{position:relative;top:auto;max-height:none}}
+
 /* --- admin / formularios --- */
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .field textarea,.field select,.field input{width:100%}

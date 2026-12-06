@@ -10,6 +10,8 @@
     filtros: { q: "" },
     chat: [],
     grafo: null,
+    revisionGrafo: 0,
+    revisionSeguimiento: 0,
     nodoSeleccionado: null,
     rutaActiva: null,
     filtrosGrafo: { proyecto: "", responsable: "", categoria: "", estado: "", q: "" },
@@ -1053,6 +1055,17 @@
     const porDueno = [...duenos.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
       .map(([label, value]) => ({ label: cortar(label, 28), title: label, value, display: String(value), color: COLOR.teal }));
     const admin = esAdmin() && state.permisos.editar_campo;
+    const prepararGrafico = (i) => {
+      const requisitos = [i.formula, i.numerador, i.denominador, i.fuente_campos || i.fuente_documental];
+      const definidos = requisitos.filter((v) => v && !["—", "-", "Sin dato"].includes(String(v).trim())).length;
+      const porcentaje = Math.round(definidos / requisitos.length * 100);
+      const color = i.estado_dato === "Calculable" ? COLOR.ok : i.estado_dato === "Parcial" ? COLOR.est : COLOR.bad;
+      return `<div class="indicador-preparacion" role="img" aria-label="Preparación para el cálculo: ${definidos} de ${requisitos.length} requisitos definidos">
+        <div class="indicador-preparacion-top"><span>Preparación para el cálculo</span><strong>${definidos}/${requisitos.length}</strong></div>
+        <div class="indicador-preparacion-track"><span style="width:${porcentaje}%;background:${color}"></span></div>
+        <div class="indicador-preparacion-caption"><span>Fórmula · numerador · denominador · fuente</span><span>${porcentaje}%</span></div>
+      </div>`;
+    };
 
     view.innerHTML = `
       <div class="sect-h">
@@ -1097,6 +1110,7 @@
             <h3>${esc(i.indicador)}</h3>
             <p>${esc(i.pregunta)}</p>
             <p><strong style="font-weight:400;color:var(--fg2)">Fórmula:</strong> ${esc(i.formula)}</p>
+            ${prepararGrafico(i)}
             <div style="height:1px;background:var(--line);margin:4px 0"></div>
             <div class="row"><span class="k">Línea base</span><span class="v">${esc(i.linea_base_21_oct_2026)}</span></div>
             <div class="row"><span class="k">Meta 2027</span><span class="v">${esc(i.meta_2027)}</span></div>
@@ -2440,7 +2454,10 @@
   }
 
   async function renderInterpretar() {
-    view.innerHTML = loading("Preparando lecturas…");
+    const scrollPrevio = window.scrollY;
+    const focoId = document.activeElement?.id || "";
+    const seleccionTexto = document.activeElement?.selectionStart;
+    if (!state.interpretar.datos) view.innerHTML = loading("Preparando lecturas…");
     if (!state.interpretar.datos) {
       try { state.interpretar.datos = await api("/api/informes"); }
       catch (err) { view.innerHTML = `<div class="vacio">${esc(err.message)}</div>`; return; }
@@ -2494,6 +2511,15 @@
       </div>
 
       <div id="lectura-body" aria-live="polite"></div>`;
+
+    window.scrollTo(0, scrollPrevio);
+    if (focoId) {
+      const focoNuevo = document.getElementById(focoId);
+      focoNuevo?.focus({ preventScroll: true });
+      if (Number.isInteger(seleccionTexto) && focoNuevo?.setSelectionRange) {
+        try { focoNuevo.setSelectionRange(seleccionTexto, seleccionTexto); } catch { /* select sin rango de texto */ }
+      }
+    }
 
     const refrescar = () => renderInterpretar();
     $("#fi-linea").addEventListener("change", (e) => { state.interpretar.filtros.linea = e.target.value; refrescar(); });
@@ -2854,11 +2880,26 @@
   async function renderTrazabilidad(opciones = {}) {
     if (opciones.filtros) Object.assign(state.filtrosGrafo, opciones.filtros);
     if (opciones.seleccionar) state.nodoSeleccionado = opciones.seleccionar;
-    view.innerHTML = loading("Construyendo el mapa de linaje…");
+    const revision = ++state.revisionGrafo;
+    const yaExiste = Boolean($("#lineage-canvas"));
+    const canvasPrevio = $("#lineage-canvas");
+    const scrollPrevio = canvasPrevio ? { left: canvasPrevio.scrollLeft, top: canvasPrevio.scrollTop } : null;
+    const scrollPagina = window.scrollY;
+    const focoId = document.activeElement?.id || "";
+    const seleccionTexto = document.activeElement?.selectionStart;
+    if (!yaExiste) view.innerHTML = loading("Construyendo el mapa de linaje…");
+    else view.setAttribute("aria-busy", "true");
     const params = new URLSearchParams(state.filtrosGrafo);
     let g;
     try { g = await api("/api/trazabilidad?" + params.toString()); }
-    catch (err) { view.innerHTML = `<div class="vacio">${esc(err.message)}</div>`; return; }
+    catch (err) {
+      if (revision !== state.revisionGrafo) return;
+      view.removeAttribute("aria-busy");
+      if (!yaExiste) view.innerHTML = `<div class="vacio">${esc(err.message)}</div>`;
+      else toast(`No se pudo actualizar el mapa: ${err.message}`, "error");
+      return;
+    }
+    if (revision !== state.revisionGrafo) return;
     state.grafo = g;
     if (state.nodoSeleccionado && !g.nodos.some((n) => n.id === state.nodoSeleccionado)) state.nodoSeleccionado = null;
 
@@ -2971,7 +3012,21 @@
         </aside>
       </div>`;
 
+    view.removeAttribute("aria-busy");
     bindGrafo(g);
+    window.scrollTo(0, scrollPagina);
+    const canvasNuevo = $("#lineage-canvas");
+    if (scrollPrevio && canvasNuevo) {
+      canvasNuevo.scrollLeft = scrollPrevio.left;
+      canvasNuevo.scrollTop = scrollPrevio.top;
+    }
+    if (focoId) {
+      const focoNuevo = document.getElementById(focoId);
+      focoNuevo?.focus({ preventScroll: true });
+      if (Number.isInteger(seleccionTexto) && focoNuevo?.setSelectionRange) {
+        try { focoNuevo.setSelectionRange(seleccionTexto, seleccionTexto); } catch { /* select sin rango de texto */ }
+      }
+    }
   }
 
   function claseConfianza(estado) {
@@ -3195,11 +3250,24 @@
 
   // ---------------------------------------------------------------- seguimiento
   async function renderSeguimiento() {
-    view.innerHTML = loading("Consultando el historial…");
+    const revision = ++state.revisionSeguimiento;
+    const yaExiste = Boolean($("#seg-panel"));
+    const scrollPrevio = window.scrollY;
+    const focoId = document.activeElement?.id || "";
+    const seleccionTexto = document.activeElement?.selectionStart;
+    if (!yaExiste) view.innerHTML = loading("Consultando el historial…");
+    else view.setAttribute("aria-busy", "true");
     const params = new URLSearchParams(state.filtrosSeg);
     let d;
     try { d = await api("/api/seguimiento?" + params.toString()); }
-    catch (err) { view.innerHTML = `<div class="vacio">${esc(err.message)}</div>`; return; }
+    catch (err) {
+      if (revision !== state.revisionSeguimiento) return;
+      view.removeAttribute("aria-busy");
+      if (!yaExiste) view.innerHTML = `<div class="vacio">${esc(err.message)}</div>`;
+      else toast(`No se pudo actualizar el historial: ${err.message}`, "error");
+      return;
+    }
+    if (revision !== state.revisionSeguimiento) return;
 
     const op = d.opciones;
     const tipos = [...new Set(d.eventos.map((e) => e.tipo))];
@@ -3273,6 +3341,16 @@
           </div>
         </aside>
       </div>`;
+
+    view.removeAttribute("aria-busy");
+    window.scrollTo(0, scrollPrevio);
+    if (focoId) {
+      const focoNuevo = document.getElementById(focoId);
+      focoNuevo?.focus({ preventScroll: true });
+      if (Number.isInteger(seleccionTexto) && focoNuevo?.setSelectionRange) {
+        try { focoNuevo.setSelectionRange(seleccionTexto, seleccionTexto); } catch { /* select sin rango de texto */ }
+      }
+    }
 
     const sinPermiso = $("#seg-sin-permiso");
     if (sinPermiso) sinPermiso.addEventListener("click", () => toast("Tu rol no puede hacer esto", "error"));
