@@ -3144,7 +3144,8 @@
     const enfocarRuta = (idNodo) => {
       const ruta = rutaDeGrafo(g, idNodo).nodos;
       const nodos = $$("[data-node-id]", inner).filter((el) => ruta.has(el.dataset.nodeId));
-      if (!nodos.length) return;
+      const seleccionado = inner.querySelector(`[data-node-id="${CSS.escape(idNodo)}"]`);
+      if (!nodos.length || !seleccionado) return;
       // medir en coordenadas sin zoom (usando offset dentro de inner)
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
       nodos.forEach((el) => {
@@ -3157,16 +3158,20 @@
         minX = Math.min(minX, x1); minY = Math.min(minY, y1);
         maxX = Math.max(maxX, x2); maxY = Math.max(maxY, y2);
       });
-      const pad = 70;
+      const pad = 90;
       const bw = (maxX - minX) + pad * 2;
       const bh = (maxY - minY) + pad * 2;
       const cw = canvas.clientWidth - 24;
       const ch = canvas.clientHeight - 24;
-      const z = Math.min(cw / bw, ch / bh, 1.35);
-      aplicarZoom(Math.max(.35, z));
-      const targetLeft = (minX - pad) * inner._zoom;
-      const targetTop = (minY - pad) * inner._zoom;
-      canvas.scrollTo({ left: Math.max(0, targetLeft), top: Math.max(0, targetTop), behavior: "smooth" });
+      // Zoom suficiente para leer la ruta, pero al menos 90%.
+      const z = Math.max(0.75, Math.min(cw / bw, ch / bh, 1.15));
+      aplicarZoom(z);
+      // Centrar en el nodo seleccionado dentro de la ruta.
+      const sr = seleccionado.getBoundingClientRect();
+      const base2 = inner.getBoundingClientRect();
+      const cx = ((sr.left - base2.left) / inner._zoom + (sr.width / inner._zoom) / 2) * inner._zoom;
+      const cy = ((sr.top - base2.top) / inner._zoom + (sr.height / inner._zoom) / 2) * inner._zoom;
+      canvas.scrollTo({ left: Math.max(0, cx - canvas.clientWidth / 2), top: Math.max(0, cy - canvas.clientHeight / 2), behavior: "smooth" });
     };
 
     const pintar = () => dibujar();

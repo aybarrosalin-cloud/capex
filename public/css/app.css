@@ -771,17 +771,17 @@ tbody a{color:var(--fg);font-weight:600}
 /* --- mejoras mapa de linaje --- */
 .lineage-canvas{cursor:grab;overflow:auto;max-height:72vh;min-height:560px;background:linear-gradient(180deg,#fbfcff,#f5f7fc)}
 .lineage-canvas.dragging{cursor:grabbing;user-select:none}
-.lineage-inner{min-width:1960px;padding:32px 40px 44px;position:relative}
-.lineage-cols{gap:56px;align-items:flex-start}
-.lineage-col:nth-child(2){padding-top:26px}
-.lineage-col:nth-child(3){padding-top:8px}
-.lineage-col:nth-child(4){padding-top:34px}
-.lineage-col:nth-child(5){padding-top:14px}
-.lineage-col:nth-child(6){padding-top:30px}
-.lineage-col:nth-child(7){padding-top:6px}
-.ln-col{min-width:190px}
-.ln-nodes{gap:18px}
-.ln-node{box-shadow:0 1px 2px rgba(11,31,77,.06);margin-bottom:8px}
+.lineage-inner{min-width:2400px;padding:36px 48px 48px;position:relative}
+.lineage-cols{display:grid;grid-template-columns:repeat(7,minmax(220px,1fr));gap:72px;align-items:flex-start;min-width:2200px;padding:0 10px 24px}
+.lineage-col:nth-child(2){padding-top:40px}
+.lineage-col:nth-child(3){padding-top:10px}
+.lineage-col:nth-child(4){padding-top:52px}
+.lineage-col:nth-child(5){padding-top:18px}
+.lineage-col:nth-child(6){padding-top:44px}
+.lineage-col:nth-child(7){padding-top:8px}
+.ln-col{min-width:220px}
+.ln-nodes{gap:22px}
+.ln-node{box-shadow:0 1px 2px rgba(11,31,77,.06);margin-bottom:10px;max-width:240px}
 .ln-node:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,71,171,.10)}
 .ln-node.path{outline:2px solid rgba(0,71,171,.18);background:#F7FAFF}
 .ln-node.dim{opacity:.22}
