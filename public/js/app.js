@@ -2951,16 +2951,20 @@
                       <span>${esc(e.desc)}</span>
                       <i style="background:${e.color}"></i>
                     </div>
-                    ${nodos.map((n) => `
+                    ${nodos.map((n, idx) => {
+                      const offsets = [0, 28, 10, 38, 18, 46, 8, 32];
+                      const mt = offsets[idx % offsets.length] + (idx % 3 === 0 ? 10 : 0);
+                      const ml = (idx % 2 === 0 ? 0 : 18);
+                      return `
                       <article class="ln-node ${n.id === state.nodoSeleccionado ? "selected" : ""}" data-node-id="${esc(n.id)}"
-                               style="border-left-color:${e.color}" title="${esc(n.transformacion || n.nombre)}">
+                               style="border-left-color:${e.color};margin-top:${mt}px;margin-left:${ml}px" title="${esc(n.transformacion || n.nombre)}">
                         <span class="ln-port in"></span><span class="ln-port out"></span>
                         <div class="ln-name">${esc(n.nombre)}</div>
                         <div class="ln-meta">
                           <span class="ln-tag ${claseConfianza(n.estado)}">${esc(n.estado)}</span>
                           <span>${esc(n.metrica)}</span>
                         </div>
-                      </article>`).join("") || `<div class="hint" style="padding:6px 2px">Sin nodos con este filtro</div>`}
+                      </article>`; }).join("") || `<div class="hint" style="padding:6px 2px">Sin nodos con este filtro</div>`}
                   </div>`;
                 }).join("")}
               </div>
@@ -3153,12 +3157,12 @@
         minX = Math.min(minX, x1); minY = Math.min(minY, y1);
         maxX = Math.max(maxX, x2); maxY = Math.max(maxY, y2);
       });
-      const pad = 80;
+      const pad = 70;
       const bw = (maxX - minX) + pad * 2;
       const bh = (maxY - minY) + pad * 2;
       const cw = canvas.clientWidth - 24;
       const ch = canvas.clientHeight - 24;
-      const z = Math.min(cw / bw, ch / bh, 1.2);
+      const z = Math.min(cw / bw, ch / bh, 1.35);
       aplicarZoom(Math.max(.35, z));
       const targetLeft = (minX - pad) * inner._zoom;
       const targetTop = (minY - pad) * inner._zoom;
