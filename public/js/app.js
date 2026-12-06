@@ -2952,9 +2952,9 @@
                       <i style="background:${e.color}"></i>
                     </div>
                     ${nodos.map((n, idx) => {
-                      const offsets = [0, 28, 10, 38, 18, 46, 8, 32];
-                      const mt = offsets[idx % offsets.length] + (idx % 3 === 0 ? 10 : 0);
-                      const ml = (idx % 2 === 0 ? 0 : 18);
+                      const offsets = [0, 42, 16, 58, 28, 72, 12, 48];
+                      const mt = offsets[idx % offsets.length] + (idx % 3 === 0 ? 14 : 0);
+                      const ml = (idx % 2 === 0 ? 0 : 26);
                       return `
                       <article class="ln-node ${n.id === state.nodoSeleccionado ? "selected" : ""}" data-node-id="${esc(n.id)}"
                                style="border-left-color:${e.color};margin-top:${mt}px;margin-left:${ml}px" title="${esc(n.transformacion || n.nombre)}">
