@@ -496,6 +496,16 @@ print(json.dumps(parts))
   return { proyectos: extraerProyectosDeTextoLibre(t), formato: "texto" };
 }
 
+app.get("/api/plantilla/proyectos", requireAuth(), (_req, res) => {
+  const headers = ["Nombre del proyecto","Línea","Año de inicio","Tipo","Financiador / patrocinador","Dueño de datos","Territorio / sede","Resumen"];
+  const ejemplo = ["Programa de ejemplo","Capex Proyectos","2026","Proyecto","Nombre del financiador","Nombre del responsable","Santo Domingo","Descripción breve del proyecto"];
+  const escCsv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const csv = "\uFEFF" + [headers, ejemplo].map((r) => r.map(escCsv).join(",")).join("\r\n");
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", 'attachment; filename="plantilla-proyectos-capex.csv"');
+  res.send(csv);
+});
+
 app.post("/api/proyectos/importar-preview", requireAuth("crear_proyecto"), async (req, res) => {
   try {
     const { nombre, contenidoBase64, texto } = req.body || {};
@@ -865,7 +875,7 @@ app.get("/api/diccionario", requireAuth(), (req, res) => {
     campos,
     camposBase: base,
     auxiliares: db.prepare("SELECT * FROM auxiliares ORDER BY id").all(),
-    origen: "2026-11-12 Entrega Sprint 2 Pasante A v3.xlsx · hoja 2 Diccionario v1",
+    origen: "2026-11-12 Entrega Sprint 2 v3.xlsx · hoja 2 Diccionario v1",
   });
 });
 

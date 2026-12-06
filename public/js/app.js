@@ -345,7 +345,7 @@
             <path d="M188 148c3 25 9 31 34 34-25 3-31 9-34 34-3-25-9-31-34-34 25-3 31-9 34-34z"/>
           </g>
         </svg>
-        <p class="eyebrow">Capex · Data y Trazabilidad · Corte 21-oct-2026</p>
+        <p class="eyebrow">Capex · Data y Trazabilidad</p>
         <h1>De dónde viene cada dato.<br>Hacia dónde va.</h1>
         <p class="hero-sub">Explora el recorrido completo: fuente, captura, ficha, validación, indicadores y destino. Cada nodo dice quién es responsable y en qué estado está.</p>
         <div class="hero-actions">
@@ -2064,7 +2064,7 @@
       <div class="sect-h">
         <div>
           <h2>Análisis y reportes</h2>
-          <p class="hint" style="margin-top:6px">Gráficos para entender la cartera y archivos listos para presentar. Datos al ${esc(d.corte)}.</p>
+          <p class="hint" style="margin-top:6px">Gráficos para entender la cartera y archivos listos para presentar.</p>
         </div>
         <span class="cuenta">Evolución según el período declarado</span>
       </div>
@@ -2261,28 +2261,7 @@
         </div>
       </section>
 
-      <section>
-        <div class="sect-h"><h2>Sobre los archivos</h2><span class="cuenta">Se generan al descargar</span></div>
-        <div class="export-grid">
-          <article class="export-card">
-            <span class="export-icon">XLS</span>
-            <div class="export-info">
-              <h3>Excel ejecutivo</h3>
-              <p>Hojas para cada sección elegida: resumen, cartera, cobertura, fuentes, vacíos, discrepancias, indicadores, diccionario, datos y trazabilidad. Incluye gráficos y formato condicional.</p>
-              <div class="export-meta"><span>Hojas a medida</span><span>Gráficos nativos</span><span>Formato condicional</span></div>
-            </div>
-          </article>
-          <article class="export-card">
-            <span class="export-icon">PPT</span>
-            <div class="export-info">
-              <h3>Presentación ejecutiva</h3>
-              <p>Portada con el alcance elegido, resumen de KPI y una diapositiva por sección seleccionada, con cierre de criterios y próximos pasos.</p>
-              <div class="export-meta"><span>Diapositivas a medida</span><span>Paleta CAPEX</span><span>Editable</span></div>
-            </div>
-          </article>
-        </div>
-        <p class="hint" style="margin-top:12px">Los archivos se arman en el servidor con Python (openpyxl y python-pptx) cada vez que los descargas, así que reflejan la base al momento y el filtro que elegiste.</p>
-      </section>`;
+`;
 
     const queryExportar = () => {
       const p = new URLSearchParams();
@@ -2475,7 +2454,7 @@
       <section class="sect-h">
         <div>
           <h2>Formas de leer los datos</h2>
-          <p class="hint" style="margin-top:6px">No es otra tabla: cada vista responde una pregunta distinta y termina en una acción. Datos al ${esc(d.corte)}.</p>
+          <p class="hint" style="margin-top:6px">No es otra tabla: cada vista responde una pregunta distinta y termina en una acción.</p>
         </div>
         <span class="cuenta">5 lecturas · base operativa</span>
       </section>
@@ -2839,7 +2818,7 @@
     </section>`;
     const comparacion = `<div class="informe-grid">
       ${chartCard("Evolución de los datos registrados", `${anos.length} años declarados`, evolucionSVG(d.evolucion?.series), "La línea usa el período declarado en cada dato.")}
-      ${chartCard("Qué cambió entre períodos", d.evolucion?.periodos ? `${esc(d.evolucion.periodos.anterior)} → ${esc(d.evolucion.periodos.actual)}` : "Comparación", comparacionHTML(d.evolucion), "Cifras del mismo corte operativo.")}
+      ${chartCard("Qué cambió entre períodos", d.evolucion?.periodos ? `${esc(d.evolucion.periodos.anterior)} → ${esc(d.evolucion.periodos.actual)}` : "Comparación", comparacionHTML(d.evolucion), "Cifras del mismo periodo operativo.")}
     </div>`;
     return `${timeline}${comparacion}`;
   }
@@ -3113,7 +3092,7 @@
       const lineas = g.aristas.map((a) => {
         const p1 = pos.get(a.from), p2 = pos.get(a.to);
         if (!p1 || !p2) return "";
-        const d = Math.max(34, (p2.x1 - p1.x2) / 2);
+        const d = Math.max(42, (p2.x1 - p1.x2) / 2);
         const active = ruta && ruta.has(a.from) && ruta.has(a.to);
         const dim = ruta && !active;
         const ancho = Math.min(5, 2 + Math.log2(1 + a.peso) * .55);
@@ -3138,14 +3117,62 @@
     };
     inner._zoom = 1;
 
+    const aplicarZoom = (z, opts = {}) => {
+      inner._zoom = Math.max(.25, Math.min(1.8, z));
+      inner.style.transform = `scale(${inner._zoom})`;
+      inner.style.transformOrigin = "top left";
+      canvas.style.minHeight = Math.round(inner.scrollHeight * inner._zoom) + "px";
+      const label = $("#zoom-label");
+      if (label) label.textContent = Math.round(inner._zoom * 100) + " %";
+      dibujar();
+      if (opts.scrollTo) canvas.scrollTo(opts.scrollTo);
+    };
+
+    const ajustarVista = () => {
+      const cw = canvas.clientWidth - 24;
+      const ch = canvas.clientHeight - 24;
+      const w = inner.scrollWidth || 1;
+      const h = inner.scrollHeight || 1;
+      const z = Math.min(cw / w, ch / h, 1);
+      aplicarZoom(Math.max(.25, z), { scrollTo: { left: 0, top: 0, behavior: "auto" } });
+    };
+
+    const enfocarRuta = (idNodo) => {
+      const ruta = rutaDeGrafo(g, idNodo).nodos;
+      const nodos = $$("[data-node-id]", inner).filter((el) => ruta.has(el.dataset.nodeId));
+      if (!nodos.length) return;
+      // medir en coordenadas sin zoom (usando offset dentro de inner)
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      nodos.forEach((el) => {
+        const r = el.getBoundingClientRect();
+        const base = inner.getBoundingClientRect();
+        const x1 = (r.left - base.left) / inner._zoom;
+        const y1 = (r.top - base.top) / inner._zoom;
+        const x2 = x1 + r.width / inner._zoom;
+        const y2 = y1 + r.height / inner._zoom;
+        minX = Math.min(minX, x1); minY = Math.min(minY, y1);
+        maxX = Math.max(maxX, x2); maxY = Math.max(maxY, y2);
+      });
+      const pad = 80;
+      const bw = (maxX - minX) + pad * 2;
+      const bh = (maxY - minY) + pad * 2;
+      const cw = canvas.clientWidth - 24;
+      const ch = canvas.clientHeight - 24;
+      const z = Math.min(cw / bw, ch / bh, 1.2);
+      aplicarZoom(Math.max(.35, z));
+      const targetLeft = (minX - pad) * inner._zoom;
+      const targetTop = (minY - pad) * inner._zoom;
+      canvas.scrollTo({ left: Math.max(0, targetLeft), top: Math.max(0, targetTop), behavior: "smooth" });
+    };
+
     const pintar = () => dibujar();
     pintar();
-    if (document.readyState === "complete") setTimeout(pintar, 0);
-    else window.addEventListener("load", pintar, { once: true });
-    document.fonts?.ready?.then(pintar).catch(() => {});
+    if (document.readyState === "complete") setTimeout(() => { ajustarVista(); }, 0);
+    else window.addEventListener("load", () => ajustarVista(), { once: true });
+    document.fonts?.ready?.then(() => { ajustarVista(); }).catch(() => {});
     if (window._lineageResize) window.removeEventListener("resize", window._lineageResize);
-    window._lineageResize = pintar;
-    window.addEventListener("resize", pintar);
+    window._lineageResize = () => { ajustarVista(); };
+    window.addEventListener("resize", window._lineageResize);
 
     // Paneo arrastrando el fondo (sin mover al hacer clic en nodos).
     let arrastrando = false, movio = false, inicio = null;
@@ -3184,30 +3211,23 @@
         dibujar();
       });
       const centrar = $("#zoom-focus");
-      if (centrar) centrar.onclick = () => centrarNodo(el);
-      dibujar(); // resalta ruta, sin auto-zoom
+      if (centrar) centrar.onclick = () => enfocarRuta(state.nodoSeleccionado);
+      dibujar();
+      enfocarRuta(state.nodoSeleccionado);
     }));
 
     const centrarNodo = (el) => {
       const nodo = el || (state.nodoSeleccionado ? inner.querySelector(`[data-node-id="${CSS.escape(state.nodoSeleccionado)}"]`) : null);
       if (!nodo) { toast("Selecciona un nodo primero", "bad"); return; }
+      if (state.nodoSeleccionado) { enfocarRuta(state.nodoSeleccionado); return; }
       const c = canvas.getBoundingClientRect();
       const n = nodo.getBoundingClientRect();
       canvas.scrollTo({ left: canvas.scrollLeft + (n.left - c.left) - c.width / 2 + n.width / 2, top: canvas.scrollTop + (n.top - c.top) - c.height / 2 + n.height / 2, behavior: "smooth" });
     };
 
-    const aplicarZoom = (z) => {
-      inner._zoom = Math.max(.55, Math.min(1.8, z));
-      inner.style.transform = `scale(${inner._zoom})`;
-      inner.style.transformOrigin = "top left";
-      canvas.style.minHeight = Math.round(inner.scrollHeight * inner._zoom) + "px";
-      const label = $("#zoom-label");
-      if (label) label.textContent = Math.round(inner._zoom * 100) + " %";
-      dibujar();
-    };
     $("#zoom-in")?.addEventListener("click", () => aplicarZoom(inner._zoom + .15));
     $("#zoom-out")?.addEventListener("click", () => aplicarZoom(inner._zoom - .15));
-    $("#zoom-reset")?.addEventListener("click", () => { aplicarZoom(1); canvas.scrollTo({ left: 0, top: 0, behavior: "smooth" }); });
+    $("#zoom-reset")?.addEventListener("click", () => { ajustarVista(); });
     $("#zoom-focus")?.addEventListener("click", () => centrarNodo());
 
     const cambiar = (id, clave) => {
@@ -3631,7 +3651,7 @@
           <p class="hint" style="margin-top:6px">Pregunta en español. Responde con la información del sistema y te dice de dónde sale.</p>
         </div>
         <div class="right">
-          <span class="chip chip-ok">Corte 21-oct-2026</span>
+          <span class="chip chip-ok">Datos disponibles</span>
           <button class="btn btn-ghost btn-sm" id="chat-limpiar">Nueva conversación</button>
         </div>
       </div>
@@ -4046,8 +4066,9 @@ Proyecto A | Capex Proyectos | 2026 | Proyecto | BID | Ana Pérez | Santo Doming
           <div class="registro-actions">
             <button class="btn btn-ghost" id="analizar-archivo">Analizar archivo o texto</button>
             <button class="btn" id="guardar-archivo">Registrar proyectos detectados</button>
+            <a class="btn btn-ghost" id="descargar-plantilla" href="/api/plantilla/proyectos">Descargar plantilla</a>
           </div>
-          <p class="hint" style="margin-top:10px">Consejo: si el archivo trae columnas como “Nombre del proyecto”, “Línea”, “Financiador”, “Dueño de datos” o “Resumen”, la detección será más precisa.</p>`;
+          <p class="hint" style="margin-top:10px">Consejo: si el archivo trae columnas como “Nombre del proyecto”, “Línea”, “Financiador”, “Dueño de datos” o “Resumen”, la detección será más precisa. Puedes usar la plantilla para llenar los datos.</p>`;
         $("#analizar-archivo").addEventListener("click", analizarArchivo);
         $("#guardar-archivo").addEventListener("click", guardarDetectados);
       } else if (state.registro.modo === "lote") {
@@ -4261,7 +4282,7 @@ Proyecto A | Capex Proyectos | 2026 | Proyecto | BID | Ana Pérez | Santo Doming
           <div class="field"><label for="ep-dueno">Dueño de datos</label><input id="ep-dueno" value="${esc(p.preguntar_a_dueno_de_datos || "")}"></div>
         </div>
         <div class="field"><label for="ep-responsable">Responsable en Capex</label><input id="ep-responsable" value="${esc(p.responsable_en_capex || "")}"></div>
-        <div class="field"><label for="ep-resumen">Resumen al corte</label><textarea id="ep-resumen" rows="3">${esc(p.resumen_al_corte || "")}</textarea></div>
+        <div class="field"><label for="ep-resumen">Resumen</label><textarea id="ep-resumen" rows="3">${esc(p.resumen_al_corte || "")}</textarea></div>
       </div>
       <footer><button class="btn btn-ghost" data-close>Cancelar</button><button class="btn" id="guardar-proyecto">Guardar cambios</button></footer>`);
     $("#guardar-proyecto").addEventListener("click", async () => {

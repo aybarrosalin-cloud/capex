@@ -232,10 +232,10 @@ export function oportunidadesEstrategicas() {
       sub: "Es recurrente, tiene aliados y deja resultados medibles.",
       metricas: [
         { valor: String(visitas?.numero || 0), etiqueta: "estudiantes en visitas 2024–2026" },
-        { valor: String(pasantes?.numero || 0), etiqueta: "pasantes COOP" },
+        { valor: String(pasantes?.numero || 0), etiqueta: "personas en práctica" },
         { valor: `RD$${(inversionAcadem / 1_000_000).toFixed(2)} M`, etiqueta: "aprobados 2025–2027" },
       ],
-      por_que: "Hay 225 estudiantes en visitas, 11 empresas vinculadas y 3 de 7 pasantes contratados. Es el mejor candidato a reproducir con otra universidad.",
+      por_que: "Hay 225 estudiantes en visitas, 11 empresas vinculadas y 3 de 7 personas en práctica contratadas. Es el mejor candidato a reproducir con otra universidad.",
       que_hacer: "Repetir el modelo con una segunda universidad y pedir el gasto ejecutado por año a Contabilidad.",
       href: "#/ficha/PRY-2019-001",
       boton: "Ver ficha",

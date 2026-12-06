@@ -2,7 +2,7 @@
 import { db } from "./db.js";
 import { diccionarioV1, decisionesEstrategicas } from "./entregable.js";
 
-export const CORTE = "21-oct-2026";
+export const CORTE = "";
 
 const COBERTURA_CTE = `
   WITH ficha AS (
