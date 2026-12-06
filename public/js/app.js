@@ -15,7 +15,10 @@
     filtrosGrafo: { proyecto: "", responsable: "", categoria: "", estado: "", q: "" },
     filtrosSeg: { proyecto: "", responsable: "", estado: "", q: "" },
     exportar: { proyecto: "", periodo: "", secciones: ["resumen", "cobertura", "cartera", "fuentes", "calidad", "indicadores", "datos", "diccionario", "trazabilidad"], formato: "xlsx" },
-    interpretar: { datos: null, modo: "resumen", orden: "salud", semaforo: "todos", pareto: "campo" },
+    interpretar: { datos: null, modo: "resumen", orden: "salud", semaforo: "todos", pareto: "campo", filtros: { linea: "", dueno: "", proyecto: "", desde: "", hasta: "" } },
+    proyectosMap: {},
+    diccionarioBase: [],
+    registro: { modo: "uno", filas: [], preview: null },
   };
 
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -56,6 +59,14 @@
     if (Number.isNaN(d.getTime())) return esc(iso);
     return d.toLocaleString("es-DO", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
   };
+
+  // El código solo no dice nada: toda pantalla que lo muestre añade el nombre.
+  const nombreProyecto = (codigo) => state.proyectosMap[codigo] || "";
+  const etiquetaProyecto = (codigo, nombre) => {
+    const n = nombre || nombreProyecto(codigo);
+    return n ? `${codigo || "Sin código"} · ${n}` : (codigo || "Sin código");
+  };
+  const esAdmin = () => state.user?.rol === "Administrador";
 
   // ---------------------------------------------------------------- iconos
   const ICO = {
@@ -141,6 +152,10 @@
     try { me = await api("/api/me"); } catch { return; }
     state.user = me.user;
     state.permisos = me.permisos;
+    try {
+      const p = await api("/api/proyectos");
+      state.proyectosMap = Object.fromEntries((p.proyectos || []).map((x) => [x.codigo, x.nombre]));
+    } catch { state.proyectosMap = {}; }
 
     renderUser();
     renderNav();
@@ -169,7 +184,8 @@
     { href: "#/interpretar", label: "Interpretar", ico: "interpretar", group: "datos" },
     { href: "#/reportes", label: "Reportes", ico: "informes", group: "datos" },
     { href: "#/seguimiento", label: "Seguimiento", ico: "seguimiento", group: "datos" },
-    { href: "#/registrar", label: "Registrar", ico: "registrar", group: "ajustes", perm: "crear_proyecto", accion: true },
+    { href: "#/manual", label: "Manual de uso", ico: "diccionario", group: "datos" },
+    { href: "#/registrar", label: "Registrar", ico: "registrar", group: "ajustes", perm: "crear_proyecto" },
     { href: "#/asistente", label: "Asistente", ico: "asistente", group: "ajustes" },
     { href: "#/diccionario", label: "Diccionario", ico: "diccionario", group: "ajustes" },
     { href: "#/usuarios", label: "Usuarios y roles", ico: "usuarios", group: "ajustes", perm: "gestionar_usuarios" },
@@ -288,7 +304,8 @@
     if (canonico === "diccionario") return renderDiccionario();
     if (canonico === "usuarios") return renderUsuarios();
     if (canonico === "auditoria") return renderAuditoria();
-    if (canonico === "registrar") { modalNuevoProyecto(); return renderInicio(); }
+    if (canonico === "manual") return renderManual();
+    if (canonico === "registrar") return renderRegistrar();
     return renderInicio();
   }
 
@@ -526,7 +543,7 @@
           <p class="hint" style="margin-top:6px">${state.filtros.q ? "Resultados de la búsqueda." : "Entra a cualquier proyecto para ver su ficha completa."}</p>
         </div>
         <div class="right">
-          ${state.permisos.crear_proyecto ? `<button class="btn btn-sm" id="nuevo">${icon("datos")}Nuevo proyecto</button>` : ""}
+          ${state.permisos.crear_proyecto ? `<a class="btn btn-sm" href="#/registrar">${icon("datos")}Nuevo proyecto</a>` : ""}
         </div>
       </div>
 
@@ -582,7 +599,10 @@
                     <span class="v">${p.cobertura.pct} %</span>
                   </div>
                 </td>
-                <td class="num"><a class="btn btn-ghost btn-sm" href="#/ficha/${encodeURIComponent(p.codigo)}">Abrir</a></td>
+                <td class="num">
+                  <a class="btn btn-ghost btn-sm" href="#/ficha/${encodeURIComponent(p.codigo)}">Abrir</a>
+                  ${esAdmin() ? `<button class="btn btn-ghost btn-sm" data-editar-proyecto="${esc(p.codigo)}">Editar</button><button class="btn btn-ghost btn-sm" data-borrar-proyecto="${esc(p.codigo)}">Borrar</button>` : ""}
+                </td>
               </tr>`;
             }).join("") || `<tr><td colspan="6"><div class="cargando">No hay proyectos con esa búsqueda.</div></td></tr>`}
           </tbody>
@@ -590,6 +610,16 @@
       </div>`;
 
     if ($("#nuevo")) $("#nuevo").addEventListener("click", modalNuevoProyecto);
+    $$("[data-editar-proyecto]").forEach((b) => b.addEventListener("click", async () => {
+      try { const f = await api("/api/proyectos/" + encodeURIComponent(b.dataset.editarProyecto)); modalEditarProyecto(f.proyecto); }
+      catch (err) { denial(err); }
+    }));
+    $$("[data-borrar-proyecto]").forEach((b) => b.addEventListener("click", async () => {
+      const p = r.proyectos.find((x) => x.codigo === b.dataset.borrarProyecto);
+      if (!p || !window.confirm(`¿Eliminar «${etiquetaProyecto(p.codigo, p.nombre)}»? Se borrarán su ficha, datos, vacíos y discrepancias.`)) return;
+      try { await api("/api/proyectos/" + encodeURIComponent(p.codigo), { method: "DELETE" }); toast("Proyecto eliminado", "ok"); renderCartera(); }
+      catch (err) { denial(err); }
+    }));
   }
 
   // ---------------------------------------------------------------- ficha
@@ -631,6 +661,8 @@
           <p class="hint" style="margin-top:6px">${esc(p.linea)} · ${esc(p.tipo_de_proyecto)}</p>
         </div>
         <div class="right">
+          ${esAdmin() ? `<button class="btn btn-ghost btn-sm" id="editar-proyecto">Editar proyecto</button>` : ""}
+          ${esAdmin() ? `<button class="btn btn-ghost btn-sm" id="borrar-proyecto">Eliminar</button>` : ""}
           <button class="btn btn-ghost btn-sm" id="copiar">Copiar código</button>
           <a class="btn btn-ghost btn-sm" href="#/cartera">Cartera</a>
         </div>
@@ -698,6 +730,17 @@
       navigator.clipboard?.writeText(p.codigo_del_proyecto);
       toast("Código copiado", "ok");
     });
+    const editarProyecto = $("#editar-proyecto");
+    if (editarProyecto) editarProyecto.addEventListener("click", () => modalEditarProyecto(p));
+    const borrarProyecto = $("#borrar-proyecto");
+    if (borrarProyecto) borrarProyecto.addEventListener("click", async () => {
+      if (!window.confirm(`¿Eliminar el proyecto «${p.nombre_del_proyecto}»? Se borrarán su ficha, datos, vacíos y discrepancias. Esta acción queda en auditoría.`)) return;
+      try {
+        await api("/api/proyectos/" + encodeURIComponent(p.codigo_del_proyecto), { method: "DELETE" });
+        toast("Proyecto eliminado", "ok");
+        location.hash = "#/cartera";
+      } catch (err) { denial(err); }
+    });
     $$(".tabs button").forEach((b) => b.addEventListener("click", () => {
       state.tab = b.dataset.tab;
       $$(".tabs button").forEach((x) => x.classList.toggle("active", x === b));
@@ -711,13 +754,28 @@
   function renderTab() {
     const f = state.ficha;
     const body = $("#tab-body");
-    if (state.tab === "datos") return (body.innerHTML = tablaDatos(f));
-    if (state.tab === "vacios") return (body.innerHTML = tablaVacios(f));
-    if (state.tab === "discrepancias") return (body.innerHTML = tablaDiscrepancias(f));
-    if (state.tab === "fuentes") return (body.innerHTML = tablaFuentes(f));
-    if (state.tab === "historial") return (body.innerHTML = tablaHistorial(f));
-    body.innerHTML = tablaFicha(f);
+    if (state.tab === "datos") body.innerHTML = tablaDatos(f);
+    else if (state.tab === "vacios") body.innerHTML = tablaVacios(f);
+    else if (state.tab === "discrepancias") body.innerHTML = tablaDiscrepancias(f);
+    else if (state.tab === "fuentes") body.innerHTML = tablaFuentes(f);
+    else if (state.tab === "historial") body.innerHTML = tablaHistorial(f);
+    else body.innerHTML = tablaFicha(f);
+
     $$("[data-editar]").forEach((b) => b.addEventListener("click", () => modalCampo(b.dataset.editar)));
+    $$("[data-editar-dato]").forEach((b) => b.addEventListener("click", () => {
+      const d = f.datos.find((x) => String(x.id) === String(b.dataset.editarDato));
+      if (d) modalDato(d, f);
+    }));
+    $$("[data-borrar-dato]").forEach((b) => b.addEventListener("click", async () => {
+      if (!window.confirm("¿Eliminar este dato? La acción queda en auditoría.")) return;
+      try {
+        await api("/api/datos/" + encodeURIComponent(b.dataset.borrarDato), { method: "DELETE" });
+        toast("Dato eliminado", "ok");
+        renderFicha(f.proyecto.codigo_del_proyecto);
+      } catch (err) { denial(err); }
+    }));
+    const nuevoDato = $("#nuevo-dato");
+    if (nuevoDato) nuevoDato.addEventListener("click", () => modalDato(null, f));
   }
 
   function confianzaChip(c) {
@@ -770,8 +828,11 @@
   }
 
   function tablaDatos(f) {
-    return `<section class="tabla-wrap"><table>
-      <thead><tr><th>Componente</th><th>Dato</th><th>Valor</th><th>Unidad</th><th>Periodo</th><th>Fuente</th><th>Confianza</th></tr></thead>
+    const admin = esAdmin() && state.permisos.editar_campo;
+    return `<section class="tabla-wrap">
+      ${admin ? `<div class="tabla-top"><span class="hint">Registros cargados del proyecto. El administrador puede corregir o eliminar.</span><button class="btn btn-sm btn-ghost" id="nuevo-dato">${icon("datos")}Agregar dato</button></div>` : ""}
+      <table>
+      <thead><tr><th>Componente</th><th>Dato</th><th>Valor</th><th>Unidad</th><th>Periodo</th><th>Fuente</th><th>Confianza</th>${admin ? "<th></th>" : ""}</tr></thead>
       <tbody>${f.datos.map((d) => `
         <tr>
           <td><span class="hint">${esc(d.componente)}</span></td>
@@ -781,7 +842,8 @@
           <td><span class="hint">${esc(d.periodo)}</span></td>
           <td><span class="hint">${esc(d.fuente)}</span></td>
           <td>${confianzaChip(d.confianza)}</td>
-        </tr>`).join("") || `<tr><td colspan="7"><div class="cargando">Sin datos cargados.</div></td></tr>`}</tbody>
+          ${admin ? `<td class="num"><button class="btn btn-ghost btn-sm" data-editar-dato="${esc(d.id)}">Editar</button><button class="btn btn-ghost btn-sm" data-borrar-dato="${esc(d.id)}">Borrar</button></td>` : ""}
+        </tr>`).join("") || `<tr><td colspan="${admin ? 8 : 7}"><div class="cargando">Sin datos cargados.</div></td></tr>`}</tbody>
     </table></section>`;
   }
 
@@ -840,6 +902,62 @@
   }
 
   // ---------------------------------------------------------------- modal campo
+  function modalDato(d, f) {
+    const proyecto = f.proyecto;
+    const esNuevo = !d;
+    const v = d || { n_o: proyecto.n_o, proyecto: proyecto.nombre_del_proyecto, componente: "", dato: "", valor: "", unidad: "", periodo: "", fuente: "", ruta: "", confianza: "Estimado", nota: "", frente: "" };
+    openModal(`
+      <header><h3>${esNuevo ? "Agregar dato" : "Editar dato"}</h3><button class="x" data-close aria-label="Cerrar">×</button></header>
+      <div class="body">
+        <p class="hint" style="margin-bottom:12px">${esc(etiquetaProyecto(proyecto.codigo_del_proyecto, proyecto.nombre_del_proyecto))}. Los datos cargados se usan en informes, indicadores y trazabilidad.</p>
+        <div class="two-col">
+          <div class="field"><label for="dato-componente">Componente</label><input id="dato-componente" value="${esc(v.componente || "")}"></div>
+          <div class="field"><label for="dato-dato">Dato</label><input id="dato-dato" value="${esc(v.dato || "")}"></div>
+        </div>
+        <div class="two-col">
+          <div class="field"><label for="dato-valor">Valor</label><textarea id="dato-valor" rows="3">${esc(v.valor || "")}</textarea></div>
+          <div class="field"><label for="dato-unidad">Unidad</label><input id="dato-unidad" value="${esc(v.unidad || "")}"></div>
+        </div>
+        <div class="two-col">
+          <div class="field"><label for="dato-periodo">Periodo</label><input id="dato-periodo" value="${esc(v.periodo || "")}"></div>
+          <div class="field"><label for="dato-confianza">Confianza</label>
+            <select id="dato-confianza">${["Verificado", "Estimado", "Sin dato"].map((o) => `<option ${o === (v.confianza || "Sin dato") ? "selected" : ""}>${o}</option>`).join("")}</select>
+          </div>
+        </div>
+        <div class="field"><label for="dato-fuente">Fuente</label><input id="dato-fuente" value="${esc(v.fuente || "")}"></div>
+        <div class="field"><label for="dato-ruta">Ruta</label><input id="dato-ruta" value="${esc(v.ruta || "")}"></div>
+        <div class="field"><label for="dato-nota">Nota</label><textarea id="dato-nota" rows="2">${esc(v.nota || "")}</textarea></div>
+      </div>
+      <footer>
+        <button class="btn btn-ghost" data-close>Cancelar</button>
+        <button class="btn" id="guardar-dato">${esNuevo ? "Agregar dato" : "Guardar cambios"}</button>
+      </footer>`);
+    $("#guardar-dato").addEventListener("click", async () => {
+      const body = {
+        n_o: proyecto.n_o,
+        proyecto: proyecto.nombre_del_proyecto,
+        componente: $("#dato-componente").value,
+        dato: $("#dato-dato").value,
+        valor: $("#dato-valor").value,
+        unidad: $("#dato-unidad").value,
+        periodo: $("#dato-periodo").value,
+        fuente: $("#dato-fuente").value,
+        ruta: $("#dato-ruta").value,
+        confianza: $("#dato-confianza").value,
+        nota: $("#dato-nota").value,
+        frente: v.frente || "",
+      };
+      if (!body.dato.trim()) return toast("El nombre del dato es obligatorio", "bad");
+      try {
+        if (esNuevo) await api("/api/datos", { method: "POST", body: JSON.stringify(body) });
+        else await api("/api/datos/" + encodeURIComponent(v.id), { method: "PATCH", body: JSON.stringify(body) });
+        closeModal();
+        toast(esNuevo ? "Dato agregado" : "Dato actualizado", "ok");
+        renderFicha(proyecto.codigo_del_proyecto);
+      } catch (err) { denial(err); }
+    });
+  }
+
   function modalCampo(codigoCampo) {
     const f = state.ficha;
     const c = f.campos.find((x) => x.campo === codigoCampo);
@@ -901,13 +1019,20 @@
   async function renderIndicadores() {
     view.innerHTML = loading("Cargando indicadores…");
     const { indicadores } = await api("/api/indicadores");
+    state.indicadores = indicadores;
     const estados = new Map();
     const prioridades = new Map();
+    const niveles = new Map();
+    const duenos = new Map();
     for (const i of indicadores) {
       const e = i.estado_dato || "Sin dato";
       estados.set(e, (estados.get(e) || 0) + 1);
       const pr = i.prioridad || "Sin dato";
       prioridades.set(pr, (prioridades.get(pr) || 0) + 1);
+      const nv = i.nivel || "Sin nivel";
+      niveles.set(nv, (niveles.get(nv) || 0) + 1);
+      const du = i.dueno || "Sin dueño";
+      duenos.set(du, (duenos.get(du) || 0) + 1);
     }
     const partes = [...estados.entries()].map(([label, value]) => ({
       label,
@@ -923,6 +1048,11 @@
         display: String(value),
         color: label === "Alta" ? COLOR.bad : label === "Media" ? COLOR.est : COLOR.neutral,
       }));
+    const porNivel = [...niveles.entries()].sort((a, b) => b[1] - a[1])
+      .map(([label, value]) => ({ label, value, display: String(value), color: COLOR.cobalto }));
+    const porDueno = [...duenos.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
+      .map(([label, value]) => ({ label: cortar(label, 28), title: label, value, display: String(value), color: COLOR.teal }));
+    const admin = esAdmin() && state.permisos.editar_campo;
 
     view.innerHTML = `
       <div class="sect-h">
@@ -930,7 +1060,10 @@
           <h2>Indicadores</h2>
           <p class="hint" style="margin-top:6px">Fórmula, línea base, meta y dueño. Cada uno dice si ya se puede calcular o qué dato le falta.</p>
         </div>
-        <span class="cuenta">${indicadores.length} indicadores</span>
+        <div class="right">
+          <span class="cuenta">${indicadores.length} indicadores</span>
+          ${admin ? `<button class="btn btn-sm" id="nuevo-indicador">${icon("indicadores")}Nuevo indicador</button>` : ""}
+        </div>
       </div>
 
       <div class="informe-grid">
@@ -941,14 +1074,25 @@
         ${chartCard("Indicadores por prioridad", `${porPrioridad.length} niveles`,
           barList(porPrioridad, { max: Math.max(1, ...porPrioridad.map((p) => p.value)), suffix: "" }),
           "Los de prioridad alta son los que primero conviene completar.")}
+
+        ${chartCard("Indicadores por nivel", `${porNivel.length} niveles`,
+          barList(porNivel, { max: Math.max(1, ...porNivel.map((p) => p.value)), suffix: "" }),
+          "Permite ver si la medición está concentrada en un solo nivel de gestión.")}
+
+        ${chartCard("Dueños con más indicadores", `${porDueno.length} responsables`,
+          barList(porDueno, { max: Math.max(1, ...porDueno.map((p) => p.value)), suffix: "" }),
+          "Un dueño con muchos indicadores puede necesitar apoyo para sostener la medición.")}
       </div>
 
       <div class="cards">
         ${indicadores.map((i) => `
-          <article class="card-item">
+          <article class="card-item indicador-card">
             <div class="top">
               <span class="id">${esc(i.id)}</span>
-              <span class="chip ${i.prioridad === "Alta" ? "chip-bad" : "chip-mute"}">${esc(i.prioridad || "—")}</span>
+              <div class="right">
+                <span class="chip ${i.prioridad === "Alta" ? "chip-bad" : "chip-mute"}">${esc(i.prioridad || "—")}</span>
+                ${admin ? `<button class="btn btn-ghost btn-sm" data-editar-indicador="${esc(i.id)}">Editar</button>` : ""}
+              </div>
             </div>
             <h3>${esc(i.indicador)}</h3>
             <p>${esc(i.pregunta)}</p>
@@ -957,11 +1101,142 @@
             <div class="row"><span class="k">Línea base</span><span class="v">${esc(i.linea_base_21_oct_2026)}</span></div>
             <div class="row"><span class="k">Meta 2027</span><span class="v">${esc(i.meta_2027)}</span></div>
             <div class="row"><span class="k">Dueño</span><span class="v">${esc(i.dueno)}</span></div>
+            <div class="row"><span class="k">Fuente de campos</span><span class="v">${esc(i.fuente_campos || "Sin dato")}</span></div>
+            <div class="row"><span class="k">Frecuencia</span><span class="v">${esc(i.frecuencia || "Sin dato")}</span></div>
             <div class="row" style="margin-top:6px">
               <span class="chip ${i.estado_dato === "Calculable" ? "chip-ok" : i.estado_dato === "Parcial" ? "chip-warn" : "chip-bad"}">${esc(i.estado_dato || "—")}</span>
+              ${admin ? `<button class="btn btn-ghost btn-sm" data-borrar-indicador="${esc(i.id)}">Eliminar</button>` : ""}
             </div>
           </article>`).join("") || `<div class="vacio">Sin indicadores.</div>`}
       </div>`;
+
+    if ($("#nuevo-indicador")) $("#nuevo-indicador").addEventListener("click", () => modalIndicador());
+    $$("[data-editar-indicador]").forEach((b) => b.addEventListener("click", () => modalIndicador(b.dataset.editarIndicador)));
+    $$("[data-borrar-indicador]").forEach((b) => b.addEventListener("click", async () => {
+      const i = (state.indicadores || []).find((x) => x.id === b.dataset.borrarIndicador);
+      if (!i || !window.confirm(`¿Eliminar el indicador «${i.indicador}»? Esta acción queda en auditoría.`)) return;
+      try {
+        await api("/api/indicadores/" + encodeURIComponent(i.id), { method: "DELETE" });
+        toast("Indicador eliminado", "ok");
+        renderIndicadores();
+      } catch (err) { denial(err); }
+    }));
+  }
+
+  function modalIndicador(id = null) {
+    const i = (state.indicadores || []).find((x) => x.id === id) || {};
+    const campo = (clave, etiqueta, extra = "") => `
+      <div class="field">
+        <label for="ind-${clave}">${esc(etiqueta)}</label>
+        ${extra || `<input id="ind-${clave}" value="${esc(i[clave] ?? "")}">`}
+      </div>`;
+    const selector = (clave, etiqueta, opciones) => `
+      <div class="field"><label for="ind-${clave}">${esc(etiqueta)}</label>
+        <select id="ind-${clave}">${opciones.map((o) => `<option ${String(i[clave] || "") === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>
+      </div>`;
+    openModal(`
+      <header><h3>${id ? "Editar indicador" : "Nuevo indicador"}</h3><button class="x" data-close aria-label="Cerrar">×</button></header>
+      <div class="body indicador-form">
+        <div class="two-col">
+          ${campo("indicador", "Nombre del indicador")}
+          ${campo("id", "Código", `<input id="ind-id" value="${esc(i.id ?? "")}" ${id ? "readonly" : ""} placeholder="Se genera si lo dejas vacío">`)}
+        </div>
+        ${campo("pregunta", "Pregunta que responde", `<textarea id="ind-pregunta" rows="2">${esc(i.pregunta ?? "")}</textarea>`)}
+        ${campo("formula", "Fórmula", `<textarea id="ind-formula" rows="2">${esc(i.formula ?? "")}</textarea>`)}
+        <div class="two-col">
+          ${campo("numerador", "Numerador")}
+          ${campo("denominador", "Denominador")}
+        </div>
+        ${campo("fuente_campos", "Campos o datos que usa (separa con comas)")}
+        ${campo("fuente_documental", "Fuente documental")}
+        <div class="two-col">
+          ${selector("nivel", "Nivel", ["", "Institucional", "Programa", "Proyecto", "Componente", "Otro"])}
+          ${selector("prioridad", "Prioridad", ["Alta", "Media", "Baja"])}
+        </div>
+        <div class="two-col">
+          ${campo("linea_base_21_oct_2026", "Línea base al 21-oct-2026")}
+          ${campo("meta_2027", "Meta 2027")}
+        </div>
+        <div class="two-col">
+          ${campo("unidad", "Unidad")}
+          ${campo("frecuencia", "Frecuencia")}
+        </div>
+        <div class="two-col">
+          ${campo("dueno", "Dueño del indicador")}
+          ${selector("estado_dato", "Estado de cálculo", ["Calculable", "Parcial", "No calculable", "Sin dato"])}
+        </div>
+        ${campo("decision_pendiente", "Decisión pendiente", `<textarea id="ind-decision_pendiente" rows="2">${esc(i.decision_pendiente ?? "")}</textarea>`)}
+        <section class="impacto-panel" id="impacto-indicador">
+          <div class="chart-head"><h3>Datos ya registrados que se verían afectados</h3><span class="cuenta" id="impacto-cuenta">Escribe el nombre, la fórmula o los campos</span></div>
+          <p class="hint">El sistema busca coincidencias en los datos cargados y en la ficha. No modifica nada: solo muestra qué registros conviene revisar antes de guardar.</p>
+          <div id="impacto-cuerpo"><div class="cargando">Sin búsqueda todavía.</div></div>
+        </section>
+      </div>
+      <footer>
+        <button class="btn btn-ghost" data-close>Cancelar</button>
+        <button class="btn" id="guardar-indicador">${id ? "Guardar cambios" : "Crear indicador"}</button>
+      </footer>`);
+
+    const buscarImpacto = async () => {
+      const cuerpo = $("#impacto-cuerpo");
+      if (!cuerpo) return;
+      const q = $("#ind-indicador")?.value || "";
+      const formula = $("#ind-formula")?.value || "";
+      const fuente = $("#ind-fuente_campos")?.value || "";
+      if ((q + formula + fuente).trim().length < 3) {
+        cuerpo.innerHTML = `<div class="cargando">Escribe al menos 3 letras para ver los datos afectados.</div>`;
+        $("#impacto-cuenta").textContent = "Sin búsqueda";
+        return;
+      }
+      cuerpo.innerHTML = `<div class="cargando">Buscando coincidencias…</div>`;
+      try {
+        const r = await api("/api/indicadores/afectados?" + new URLSearchParams({ q, formula, fuente_campos: fuente }).toString());
+        $("#impacto-cuenta").textContent = `${r.resumen.proyectos} proyectos · ${r.resumen.datos} datos · ${r.resumen.campos} campos`;
+        if (!r.resumen.proyectos) {
+          cuerpo.innerHTML = `<div class="vacio">No hay coincidencias con ese texto. Revisa el nombre de los campos o la fuente.</div>`;
+          return;
+        }
+        cuerpo.innerHTML = `
+          <div class="impacto-proyectos">${r.proyectos.map((p) => `<span class="chip chip-soft" title="${esc(p.nombre)}">${esc(etiquetaProyecto(p.codigo, p.nombre))}</span>`).join("")}</div>
+          <div class="tabla-wrap" style="margin-top:10px"><table>
+            <thead><tr><th>Proyecto</th><th>Componente / dato</th><th>Valor</th><th>Fuente</th><th>Confianza</th></tr></thead>
+            <tbody>${r.datos.slice(0, 12).map((d) => `<tr>
+              <td class="mono">${esc(etiquetaProyecto(d.codigo, d.proyecto))}</td>
+              <td>${esc(d.componente)}${d.componente && d.dato ? " · " : ""}${esc(d.dato)}</td>
+              <td>${esc(d.valor || "Sin dato")}</td>
+              <td><span class="hint">${esc(d.fuente || "—")}</span></td>
+              <td>${confianzaChip(d.confianza || "Sin dato")}</td>
+            </tr>`).join("")}</tbody>
+          </table></div>
+          ${r.datos.length > 12 ? `<p class="hint">Se muestran 12 de ${r.datos.length} datos coincidentes.</p>` : ""}`;
+      } catch (err) {
+        cuerpo.innerHTML = `<div class="vacio">${esc(err.message)}</div>`;
+      }
+    };
+    let t;
+    ["ind-indicador", "ind-formula", "ind-fuente_campos"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("input", () => { clearTimeout(t); t = setTimeout(buscarImpacto, 420); });
+    });
+    buscarImpacto();
+
+    $("#guardar-indicador").addEventListener("click", async () => {
+      const body = {};
+      ["id", "indicador", "nivel", "prioridad", "pregunta", "formula", "numerador", "denominador",
+        "fuente_campos", "fuente_documental", "linea_base_21_oct_2026", "meta_2027", "dueno", "frecuencia",
+        "unidad", "estado_dato", "decision_pendiente"].forEach((k) => {
+        const el = document.getElementById("ind-" + k);
+        if (el && el.value !== undefined) body[k] = el.value;
+      });
+      if (!String(body.indicador || "").trim()) return toast("El nombre es obligatorio", "bad");
+      try {
+        if (id) await api("/api/indicadores/" + encodeURIComponent(id), { method: "PATCH", body: JSON.stringify(body) });
+        else await api("/api/indicadores", { method: "POST", body: JSON.stringify(body) });
+        closeModal();
+        toast(id ? "Indicador actualizado" : "Indicador creado", "ok");
+        renderIndicadores();
+      } catch (err) { denial(err); }
+    });
   }
 
   // ---------------------------------------------------------------- validación
@@ -1033,7 +1308,7 @@
               ${vacios.map((v) => `
                 <tr>
                   <td><span class="chip ${v.prioridad === "Alta" ? "chip-bad" : v.prioridad === "Media" ? "chip-warn" : "chip-mute"}">${esc(v.prioridad)}</span></td>
-                  <td class="mono">${esc(v.codigo_del_proyecto || v.n_o)}</td>
+                  <td><span class="mono">${esc(v.codigo_del_proyecto || v.n_o)}</span><div class="sub">${esc(v.nombre_del_proyecto || nombreProyecto(v.codigo_del_proyecto) || "")}</div></td>
                   <td>${esc(v.que_falta)}</td>
                   <td><span class="hint">${esc(v.preguntar_a)}</span></td>
                   <td>${v.estado === "Resuelto" ? `<span class="chip chip-ok">Resuelto</span>` : `<span class="chip chip-mute">Abierto</span>`}</td>
@@ -1052,7 +1327,7 @@
             <tbody>
               ${discrepancias.map((d) => `
                 <tr>
-                  <td class="mono">${esc(d.codigo_del_proyecto || d.n_o)}</td>
+                  <td><span class="mono">${esc(d.codigo_del_proyecto || d.n_o)}</span><div class="sub">${esc(d.nombre_del_proyecto || nombreProyecto(d.codigo_del_proyecto) || "")}</div></td>
                   <td>${esc(d.dato)}</td>
                   <td><span class="hint">${esc(d.fuente_1)}</span></td>
                   <td>${esc(d.valor_1)}</td>
@@ -2114,15 +2389,70 @@
     { id: "evolucion", label: "Evolución contada", ico: "seguimiento", pista: "Cómo se llegó hasta los números de hoy" },
   ];
 
+  function filtrarInforme(d) {
+    const f = state.interpretar.filtros || {};
+    const linea = f.linea || "";
+    const dueno = f.dueno || "";
+    const proyecto = f.proyecto || "";
+    const desde = f.desde || "";
+    const hasta = f.hasta || "";
+    const dentroFecha = (valor) => {
+      if (!desde && !hasta) return true;
+      const t = String(valor || "");
+      const m = t.match(/(\d{4}-\d{2}-\d{2})/);
+      const iso = m ? m[1] : (/^\d{4}$/.test(t) ? `${t}-01-01` : "");
+      if (!iso) return !desde && !hasta ? true : false;
+      if (desde && iso < desde) return false;
+      if (hasta && iso > hasta) return false;
+      return true;
+    };
+    const detalle = (d.proyectosDetalle || []);
+    const proyectosDetalle = detalle.filter((p) =>
+      (!linea || p.linea === linea)
+      && (!dueno || (p.financiador || "") === dueno)
+      && (!proyecto || p.codigo === proyecto)
+      && (!desde && !hasta || dentroFecha(p.fecha_de_inicio) || dentroFecha(p.fecha_de_cierre) || !p.fecha_de_inicio)
+    );
+    const codigos = new Set(proyectosDetalle.map((p) => p.codigo));
+    const porProyecto = (d.porProyecto || []).filter((p) => codigos.has(p.codigo));
+    const vacios = (d.vacios || []).filter((v) => codigos.has(v.codigo));
+    const discrepancias = (d.discrepancias || []).filter((x) => codigos.has(x.codigo));
+    const fuentes = (d.fuentes || []).filter((fu) => {
+      const nums = String(fu.n_o_proyectos || "").split(/[^\d]+/).filter(Boolean).map((n) => n.padStart(2, "0"));
+      const tocaProyecto = !codigos.size || detalle.some((p) => codigos.has(p.codigo) && nums.includes(String(p.n_o).padStart(2, "0")));
+      const tocaFecha = !desde && !hasta ? true : dentroFecha(fu.modificado) || dentroFecha(fu.periodo);
+      return (!linea && !dueno && !proyecto ? tocaFecha : tocaProyecto && tocaFecha);
+    });
+    const datosRegistrados = (d.datosRegistrados || []).filter((x) => codigos.has(x.codigo) && (!desde && !hasta || dentroFecha(x.periodo)));
+    const total = porProyecto.reduce((n, p) => n + (Number(p.total) || 0), 0);
+    const verificados = porProyecto.reduce((n, p) => n + (Number(p.verificados) || 0), 0);
+    const estimados = porProyecto.reduce((n, p) => n + (Number(p.estimados) || 0), 0);
+    const sinDato = porProyecto.reduce((n, p) => n + (Number(p.sinDato) || 0), 0);
+    const cobertura = { total, verificados, estimados, sinDato, pctLleno: total ? Math.round(((verificados + estimados) / total) * 100) : 0, pctVerificado: total ? Math.round((verificados / total) * 100) : 0 };
+    const camposFaltantes = (d.camposFaltantes || []).map((c) => {
+      const filas = (d.matrizCobertura?.proyectos || []).filter((p) => codigos.has(p.codigo));
+      let sin = 0;
+      for (const p of filas) { const celda = (p.campos || []).find((x) => x.campo === c.campo); if (!celda || celda.estado === "Sin dato") sin++; }
+      return { ...c, sinDato: sin };
+    }).filter((c) => c.sinDato > 0).sort((a, b) => b.sinDato - a.sinDato);
+    const resumen = { ...d.resumen, proyectos: porProyecto.length, fuentes: fuentes.length, vacios: vacios.length, vaciosAbiertos: vacios.filter((v) => v.estado !== "Resuelto").length, discrepancias: discrepancias.length, discrepanciasAbiertas: discrepancias.filter((x) => x.estado !== "Resuelta").length, datos: datosRegistrados.length };
+    return { ...d, cobertura, resumen, porProyecto, proyectosMayorCobertura: [...porProyecto].sort((a, b) => b.pct - a.pct).slice(0, 5), proyectosMenorCobertura: [...porProyecto].sort((a, b) => a.pct - b.pct).slice(0, 5), vacios, discrepancias, fuentes, datosRegistrados, camposFaltantes, filtrosAplicados: f };
+  }
+
   async function renderInterpretar() {
     view.innerHTML = loading("Preparando lecturas…");
     if (!state.interpretar.datos) {
       try { state.interpretar.datos = await api("/api/informes"); }
       catch (err) { view.innerHTML = `<div class="vacio">${esc(err.message)}</div>`; return; }
     }
-    const d = state.interpretar.datos;
+    const base = state.interpretar.datos;
+    const d = filtrarInforme(base);
     const modo = LECTURAS.some((l) => l.id === state.interpretar.modo) ? state.interpretar.modo : "resumen";
     state.interpretar.modo = modo;
+    const f = state.interpretar.filtros || { linea: "", dueno: "", proyecto: "", desde: "", hasta: "" };
+    const lineas = [...new Set((base.proyectosDetalle || []).map((p) => p.linea).filter(Boolean))];
+    const duenos = [...new Set((base.proyectosDetalle || []).map((p) => p.financiador).filter(Boolean))];
+    const proyectos = (base.proyectosDetalle || []).map((p) => ({ codigo: p.codigo, nombre: p.nombre }));
 
     view.innerHTML = `
       <section class="sect-h">
@@ -2130,14 +2460,29 @@
           <h2>Formas de leer los datos</h2>
           <p class="hint" style="margin-top:6px">No es otra tabla: cada vista responde una pregunta distinta y termina en una acción. Datos al ${esc(d.corte)}.</p>
         </div>
-        <span class="cuenta">5 lecturas · base operativa + entregable</span>
+        <span class="cuenta">5 lecturas · base operativa</span>
+      </section>
+
+      <section class="panel filtros-interpretar">
+        <div class="filtro"><label for="fi-linea">Categoría / línea</label>
+          <select id="fi-linea"><option value="">Todas</option>${lineas.map((l) => `<option value="${esc(l)}" ${f.linea===l?"selected":""}>${esc(l)}</option>`).join("")}</select>
+        </div>
+        <div class="filtro"><label for="fi-dueno">Empresa dueña / financiador</label>
+          <select id="fi-dueno"><option value="">Todas</option>${duenos.map((x) => `<option value="${esc(x)}" ${f.dueno===x?"selected":""}>${esc(x)}</option>`).join("")}</select>
+        </div>
+        <div class="filtro"><label for="fi-proyecto">Proyecto</label>
+          <select id="fi-proyecto"><option value="">Todos</option>${proyectos.map((p) => `<option value="${esc(p.codigo)}" ${f.proyecto===p.codigo?"selected":""}>${esc(etiquetaProyecto(p.codigo, p.nombre))}</option>`).join("")}</select>
+        </div>
+        <div class="filtro"><label for="fi-desde">Desde</label><input id="fi-desde" type="date" value="${esc(f.desde || "")}"></div>
+        <div class="filtro"><label for="fi-hasta">Hasta</label><input id="fi-hasta" type="date" value="${esc(f.hasta || "")}"></div>
+        <div class="filtro filtro-acciones"><label>&nbsp;</label><button class="btn btn-ghost btn-sm" id="fi-limpiar">Limpiar filtros</button></div>
       </section>
 
       <section class="panel lectura-guia">
         <div><i class="dot" style="background:var(--verde)"></i><strong>Verificado</strong><span>El dato tiene evidencia confirmada.</span></div>
         <div><i class="dot" style="background:var(--estimado)"></i><strong>Estimado</strong><span>Hay un valor, pero aún necesita comprobación.</span></div>
         <div><i class="dot" style="background:var(--sindato)"></i><strong>Sin dato</strong><span>Falta y ya se indicó a quién preguntar.</span></div>
-        <div><i class="dot" style="background:var(--error)"></i><strong>Brecha</strong><span>Vacío o discrepancia abierta con responsable.</span></div>
+        <div><i class="dot" style="background:var(--cobalto)"></i><strong>Filtro activo</strong><span>${[f.linea, f.dueno, f.proyecto ? etiquetaProyecto(f.proyecto) : "", f.desde, f.hasta].filter(Boolean).join(" · ") || "Mostrando toda la cartera."}</span></div>
       </section>
 
       <div class="lectura-tabs" role="tablist" aria-label="Formas de interpretar los datos">
@@ -2150,6 +2495,13 @@
 
       <div id="lectura-body" aria-live="polite"></div>`;
 
+    const refrescar = () => renderInterpretar();
+    $("#fi-linea").addEventListener("change", (e) => { state.interpretar.filtros.linea = e.target.value; refrescar(); });
+    $("#fi-dueno").addEventListener("change", (e) => { state.interpretar.filtros.dueno = e.target.value; refrescar(); });
+    $("#fi-proyecto").addEventListener("change", (e) => { state.interpretar.filtros.proyecto = e.target.value; refrescar(); });
+    $("#fi-desde").addEventListener("change", (e) => { state.interpretar.filtros.desde = e.target.value; refrescar(); });
+    $("#fi-hasta").addEventListener("change", (e) => { state.interpretar.filtros.hasta = e.target.value; refrescar(); });
+    $("#fi-limpiar").addEventListener("click", () => { state.interpretar.filtros = { linea: "", dueno: "", proyecto: "", desde: "", hasta: "" }; refrescar(); });
     $$("[data-lectura]").forEach((b) => b.addEventListener("click", () => {
       state.interpretar.modo = b.dataset.lectura;
       $$("[data-lectura]").forEach((x) => {
@@ -2531,7 +2883,7 @@
       <div class="lineage-filters" role="search">
         <div class="filtro"><label for="fg-proyecto">Proyecto</label>
           <select id="fg-proyecto"><option value="">Toda la cartera</option>
-            ${op.proyectos.map((p) => `<option value="${esc(p.codigo)}" ${state.filtrosGrafo.proyecto === p.codigo ? "selected" : ""}>${esc(cortar(p.nombre, 34))}</option>`).join("")}
+            ${op.proyectos.map((p) => `<option value="${esc(p.codigo)}" ${state.filtrosGrafo.proyecto === p.codigo ? "selected" : ""}>${esc(etiquetaProyecto(p.codigo, p.nombre))}</option>`).join("")}
           </select>
         </div>
         <div class="filtro"><label for="fg-responsable">Responsable</label>
@@ -2564,6 +2916,7 @@
               <span class="cuenta" id="zoom-label">100 %</span>
               <button class="btn btn-ghost btn-sm" id="zoom-in" title="Acercar">+</button>
               <button class="btn btn-ghost btn-sm" id="zoom-reset" title="Ajustar">Ajustar</button>
+              <button class="btn btn-ghost btn-sm" id="zoom-focus" title="Centrar selección">Centrar</button>
             </div>
           </div>
           <div class="lineage-canvas" id="lineage-canvas">
@@ -2595,7 +2948,7 @@
           </div>
           <div class="lineage-legend">
             ${g.etapas.map((e) => `<span><i style="background:${e.color}"></i>${esc(e.label)}</span>`).join("")}
-            <span style="margin-left:auto">${icon("ruta")} &nbsp;Haz clic en un nodo para resaltar su ruta</span>
+            <span style="margin-left:auto">${icon("ruta")} &nbsp;Haz clic en un nodo para resaltar su ruta. Arrastra para moverte. Usa Ctrl + rueda para hacer zoom.</span>
           </div>
         </section>
 
@@ -2695,7 +3048,7 @@
       $$("[data-node-id]", inner).forEach((el) => {
         const r = el.getBoundingClientRect();
         pos.set(el.dataset.nodeId, {
-          x1: (r.left - base.left) / inner._zoom + 0,
+          x1: (r.left - base.left) / inner._zoom,
           y1: (r.top - base.top) / inner._zoom + r.height / 2,
           x2: (r.right - base.left) / inner._zoom,
           y2: (r.top - base.top) / inner._zoom + r.height / 2,
@@ -2705,14 +3058,18 @@
       const lineas = g.aristas.map((a) => {
         const p1 = pos.get(a.from), p2 = pos.get(a.to);
         if (!p1 || !p2) return "";
-        const d = Math.max(24, (p2.x1 - p1.x2) / 2);
+        const d = Math.max(34, (p2.x1 - p1.x2) / 2);
         const active = ruta && ruta.has(a.from) && ruta.has(a.to);
         const dim = ruta && !active;
-        const ancho = Math.min(4, 1.3 + Math.log2(1 + a.peso) * .45);
-        return `<path class="link ${active ? "active" : ""} ${dim ? "dim" : ""}" stroke-width="${active ? ancho + 1 : ancho}"
-          d="M${p1.x2} ${p1.y1} C${p1.x2 + d} ${p1.y1},${p2.x1 - d} ${p2.y2},${p2.x1} ${p2.y2}"/>
-          <path d="M${p2.x1 - 6} ${p2.y2 - 4} L${p2.x1} ${p2.y2} L${p2.x1 - 6} ${p2.y2 + 4}"
-            fill="none" stroke="${active ? COLOR.cobalto : "#AFC2E8"}" stroke-width="1.6" opacity="${dim ? .12 : 1}"/>`;
+        const ancho = Math.min(5, 2 + Math.log2(1 + a.peso) * .55);
+        const color = active ? "#0047AB" : "#6B8FC7";
+        return `<g class="link-group ${active ? "active" : ""} ${dim ? "dim" : ""}">
+          <path class="link-hit" fill="none" stroke="transparent" stroke-width="14" d="M${p1.x2} ${p1.y1} C${p1.x2 + d} ${p1.y1},${p2.x1 - d} ${p2.y2},${p2.x1} ${p2.y2}"><title>${esc((a.tipo || "conexión"))}</title></path>
+          <path class="link ${active ? "active" : ""} ${dim ? "dim" : ""}" stroke-width="${active ? ancho + 1.2 : ancho}" stroke="${color}" stroke-opacity="${dim ? .18 : active ? .95 : .62}"
+            d="M${p1.x2} ${p1.y1} C${p1.x2 + d} ${p1.y1},${p2.x1 - d} ${p2.y2},${p2.x1} ${p2.y2}"/>
+          <path d="M${p2.x1 - 7} ${p2.y2 - 4.5} L${p2.x1} ${p2.y2} L${p2.x1 - 7} ${p2.y2 + 4.5}"
+            fill="none" stroke="${color}" stroke-width="${active ? 2 : 1.8}" stroke-opacity="${dim ? .18 : .9}"/>
+        </g>`;
       }).join("");
       svg.setAttribute("width", inner.scrollWidth);
       svg.setAttribute("height", inner.scrollHeight);
@@ -2726,8 +3083,6 @@
     };
     inner._zoom = 1;
 
-    // Pintamos de forma síncrona: getBoundingClientRect fuerza el layout, y
-    // requestAnimationFrame no se ejecuta en pestañas en segundo plano.
     const pintar = () => dibujar();
     pintar();
     if (document.readyState === "complete") setTimeout(pintar, 0);
@@ -2737,7 +3092,32 @@
     window._lineageResize = pintar;
     window.addEventListener("resize", pintar);
 
+    // Paneo arrastrando el fondo (sin mover al hacer clic en nodos).
+    let arrastrando = false, movio = false, inicio = null;
+    canvas.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".ln-node") || e.target.closest("button") || e.target.closest("select") || e.target.closest("input")) return;
+      arrastrando = true; movio = false;
+      inicio = { x: e.clientX, y: e.clientY, left: canvas.scrollLeft, top: canvas.scrollTop };
+      canvas.classList.add("dragging");
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!arrastrando || !inicio) return;
+      const dx = e.clientX - inicio.x, dy = e.clientY - inicio.y;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) movio = true;
+      canvas.scrollLeft = inicio.left - dx;
+      canvas.scrollTop = inicio.top - dy;
+    });
+    window.addEventListener("pointerup", () => { arrastrando = false; canvas.classList.remove("dragging"); });
+
+    // Zoom con Ctrl + rueda para no pelearse con el scroll normal.
+    canvas.addEventListener("wheel", (e) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      aplicarZoom(inner._zoom + (e.deltaY < 0 ? 0.1 : -0.1));
+    }, { passive: false });
+
     $$("[data-node-id]", inner).forEach((el) => el.addEventListener("click", () => {
+      if (movio) { movio = false; return; }
       state.nodoSeleccionado = el.dataset.nodeId;
       $$("[data-node-id]", inner).forEach((x) => x.classList.toggle("selected", x === el));
       const n = g.nodos.find((x) => x.id === state.nodoSeleccionado);
@@ -2748,11 +3128,21 @@
         toast(`Ruta resaltada: ${rutaDeGrafo(g, state.nodoSeleccionado).nombres.length} nodos`, "ok");
         dibujar();
       });
-      dibujar();
+      const centrar = $("#zoom-focus");
+      if (centrar) centrar.onclick = () => centrarNodo(el);
+      dibujar(); // resalta ruta, sin auto-zoom
     }));
 
+    const centrarNodo = (el) => {
+      const nodo = el || (state.nodoSeleccionado ? inner.querySelector(`[data-node-id="${CSS.escape(state.nodoSeleccionado)}"]`) : null);
+      if (!nodo) { toast("Selecciona un nodo primero", "bad"); return; }
+      const c = canvas.getBoundingClientRect();
+      const n = nodo.getBoundingClientRect();
+      canvas.scrollTo({ left: canvas.scrollLeft + (n.left - c.left) - c.width / 2 + n.width / 2, top: canvas.scrollTop + (n.top - c.top) - c.height / 2 + n.height / 2, behavior: "smooth" });
+    };
+
     const aplicarZoom = (z) => {
-      inner._zoom = Math.max(.6, Math.min(1.6, z));
+      inner._zoom = Math.max(.55, Math.min(1.8, z));
       inner.style.transform = `scale(${inner._zoom})`;
       inner.style.transformOrigin = "top left";
       canvas.style.minHeight = Math.round(inner.scrollHeight * inner._zoom) + "px";
@@ -2760,10 +3150,10 @@
       if (label) label.textContent = Math.round(inner._zoom * 100) + " %";
       dibujar();
     };
-    const zin = $("#zoom-in"), zout = $("#zoom-out"), zreset = $("#zoom-reset");
-    if (zin) zin.addEventListener("click", () => aplicarZoom(inner._zoom + .15));
-    if (zout) zout.addEventListener("click", () => aplicarZoom(inner._zoom - .15));
-    if (zreset) zreset.addEventListener("click", () => aplicarZoom(1));
+    $("#zoom-in")?.addEventListener("click", () => aplicarZoom(inner._zoom + .15));
+    $("#zoom-out")?.addEventListener("click", () => aplicarZoom(inner._zoom - .15));
+    $("#zoom-reset")?.addEventListener("click", () => { aplicarZoom(1); canvas.scrollTo({ left: 0, top: 0, behavior: "smooth" }); });
+    $("#zoom-focus")?.addEventListener("click", () => centrarNodo());
 
     const cambiar = (id, clave) => {
       const el = $(id);
@@ -2791,8 +3181,7 @@
         }, 320);
       });
     }
-    const limpiar = $("#fg-limpiar");
-    if (limpiar) limpiar.addEventListener("click", () => {
+    $("#fg-limpiar")?.addEventListener("click", () => {
       state.filtrosGrafo = { proyecto: "", responsable: "", categoria: "", estado: "", q: "" };
       state.filtros.q = "";
       state.nodoSeleccionado = null;
@@ -2836,7 +3225,7 @@
       <div class="lineage-filters">
         <div class="filtro"><label for="sf-proyecto">Proyecto</label>
           <select id="sf-proyecto"><option value="">Todos</option>
-            ${op.proyectos.map((p) => `<option value="${esc(p.codigo)}" ${state.filtrosSeg.proyecto === p.codigo ? "selected" : ""}>${esc(cortar(p.nombre, 32))}</option>`).join("")}
+            ${op.proyectos.map((p) => `<option value="${esc(p.codigo)}" ${state.filtrosSeg.proyecto === p.codigo ? "selected" : ""}>${esc(etiquetaProyecto(p.codigo, p.nombre))}</option>`).join("")}
           </select>
         </div>
         <div class="filtro"><label for="sf-responsable">Responsable</label>
@@ -2871,7 +3260,7 @@
                   <span><b>${esc(e.tipo)}</b></span>
                   <span>Responsable: <b>${esc(e.responsable)}</b></span>
                   <span>Fecha: <b>${esc(e.fecha ? fechaHora(e.fecha) : "Sin dato")}</b></span>
-                  <span>Proyecto: <b>${esc(e.proyecto || "General")}</b></span>
+                  <span>Proyecto: <b>${esc(e.codigo ? etiquetaProyecto(e.codigo, e.proyecto) : (e.proyecto || "General"))}</b></span>
                 </div>
               </article>`).join("") || `<div class="vacio">No hay registros con esos filtros.</div>`}
           </div>
@@ -2900,17 +3289,17 @@
           <div class="detail-field"><p class="k">Fecha y hora</p><p class="v">${esc(e.fecha ? fechaHora(e.fecha) : "Sin dato")}</p></div>
           <div class="detail-field"><p class="k">Fuente original</p><p class="v">${esc(e.fuente || "Sin dato")}</p></div>
           <div class="detail-field"><p class="k">Estado de validación</p><p class="v">${esc(e.estado)}</p></div>
-          <div class="detail-field"><p class="k">Proyecto</p><p class="v">${esc(e.proyecto || "General")}</p></div>
+          <div class="detail-field"><p class="k">Proyecto</p><p class="v">${esc(e.codigo ? etiquetaProyecto(e.codigo, e.proyecto) : (e.proyecto || "General"))}</p></div>
         </div>
         <p class="k" style="font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--fg2);font-weight:700;margin-top:14px">Recorrido completo</p>
         <div class="seg-route">${(e.ruta || []).map((s, i) => `<div class="step"><b>${i + 1}.</b> ${esc(s)}</div>`).join("")}</div>
         <div class="exp-actions">
           <button class="btn btn-sm" id="seg-ver-mapa">${icon("trazabilidad")}Ver en el mapa</button>
-          ${e.proyecto ? `<a class="btn btn-ghost btn-sm" href="#/ficha/${encodeURIComponent(e.proyecto)}">Abrir ficha</a>` : ""}
+          ${e.codigo ? `<a class="btn btn-ghost btn-sm" href="#/ficha/${encodeURIComponent(e.codigo)}">Abrir ficha</a>` : ""}
         </div>`;
       const verMapa = () => {
-        const idx = d.opciones.proyectos.findIndex((p) => p.codigo === e.proyecto);
-        renderTrazabilidad({ filtros: { proyecto: e.proyecto, responsable: "", categoria: "", estado: "", q: "" }, seleccionar: idx >= 0 ? "proyecto-0" : null });
+        const idx = d.opciones.proyectos.findIndex((p) => p.codigo === e.codigo);
+        renderTrazabilidad({ filtros: { proyecto: e.codigo || "", responsable: "", categoria: "", estado: "", q: "" }, seleccionar: idx >= 0 ? "proyecto-0" : null });
       };
       $("#seg-ver-mapa")?.addEventListener("click", verMapa);
     }));
@@ -2948,20 +3337,25 @@
   // ---------------------------------------------------------------- fuentes
   async function renderFuentes() {
     view.innerHTML = loading("Cargando fuentes…");
-    let d;
-    try { d = await api("/api/informes"); }
-    catch (err) { view.innerHTML = `<div class="vacio">${esc(err.message)}</div>`; return; }
+    let d, lista;
+    try {
+      [d, lista] = await Promise.all([api("/api/informes"), api("/api/fuentes")]);
+    } catch (err) { view.innerHTML = `<div class="vacio">${esc(err.message)}</div>`; return; }
     const q = state.filtros.q.toLowerCase();
-    const fuentes = (d.fuentes || []).filter((f) => !q || `${f.archivo_o_fuente} ${f.que_aporta} ${f.periodo}`.toLowerCase().includes(q));
+    const fuentes = (lista.fuentes || []).filter((f) => !q || `${f.archivo_o_fuente} ${f.que_aporta} ${f.periodo} ${f.ruta}`.toLowerCase().includes(q));
     const conf = fuentesConfiabilidad(fuentes);
     const formatos = agruparFormatos(d.fuentesPorFormato || []);
+    const admin = esAdmin() && state.permisos.editar_campo;
     view.innerHTML = `
       <div class="sect-h">
         <div>
           <h2>Fuentes documentales</h2>
           <p class="hint" style="margin-top:6px">Cada dato conserva el documento del que proviene, su ruta original y su nivel de confianza.</p>
         </div>
-        <span class="cuenta">${fuentes.length} fuentes</span>
+        <div class="right">
+          <span class="cuenta">${fuentes.length} fuentes</span>
+          ${admin ? `<button class="btn btn-sm" id="nueva-fuente">${icon("fuentes")}Nueva fuente</button>` : ""}
+        </div>
       </div>
       <div class="informe-grid">
         ${chartCard("Confiabilidad de las fuentes", `${fuentes.length} documentos`,
@@ -2981,35 +3375,100 @@
               <td><span class="hint">${esc(f.periodo || "Sin dato")}</span></td>
               <td>${f.confiabilidad === "Alta" ? `<span class="chip chip-ok">Alta</span>` : f.confiabilidad === "Media" ? `<span class="chip chip-warn">Media</span>` : `<span class="chip chip-mute">${esc(f.confiabilidad || "Baja")}</span>`}</td>
               <td><span class="hint">${esc(f.n_o_proyectos || "—")}</span></td>
-              <td class="num"><button class="btn btn-ghost btn-sm" data-fuente="${esc(f.id)}">Detalle</button></td>
+              <td class="num"><button class="btn btn-ghost btn-sm" data-fuente="${esc(f.id)}">Detalle</button>
+                ${admin ? `<button class="btn btn-ghost btn-sm" data-editar-fuente="${esc(f.id)}">Editar</button>` : ""}</td>
             </tr>`).join("") || `<tr><td colspan="6"><div class="cargando">No hay fuentes con esa búsqueda.</div></td></tr>`}</tbody>
         </table>
       </div>`;
+    if ($("#nueva-fuente")) $("#nueva-fuente").addEventListener("click", () => modalFuente());
     $$("[data-fuente]").forEach((b) => b.addEventListener("click", () => {
-      const f = fuentes.find((x) => x.id === b.dataset.fuente);
+      const f = fuentes.find((x) => String(x.id) === String(b.dataset.fuente));
       if (!f) return;
+      modalFuente(f);
+    }));
+    $$("[data-editar-fuente]").forEach((b) => b.addEventListener("click", () => {
+      const f = fuentes.find((x) => String(x.id) === String(b.dataset.editarFuente));
+      if (f) modalFuente(f);
+    }));
+  }
+
+  function modalFuente(f = null) {
+    const admin = esAdmin() && state.permisos.editar_campo;
+    const v = f || {};
+    const field = (clave, etiqueta, extra = "") => `
+      <div class="field"><label for="fuente-${clave}">${esc(etiqueta)}</label>
+        ${extra || `<input id="fuente-${clave}" value="${esc(v[clave] ?? "")}" ${admin ? "" : "readonly"}>`}
+      </div>`;
+    if (!admin) {
       openModal(`
-        <header><h3>${esc(f.archivo_o_fuente)}</h3><button class="x" data-close aria-label="Cerrar">×</button></header>
+        <header><h3>${esc(v.archivo_o_fuente)}</h3><button class="x" data-close aria-label="Cerrar">×</button></header>
         <div class="body">
           <div class="detail-grid">
-            <div class="detail-field"><p class="k">Formato</p><p class="v">${esc(normalizarFormato(f.formato))}</p></div>
-            <div class="detail-field"><p class="k">Confiabilidad</p><p class="v">${esc(f.confiabilidad || "Sin dato")}</p></div>
-            <div class="detail-field"><p class="k">Periodo</p><p class="v">${esc(f.periodo || "Sin dato")}</p></div>
-            <div class="detail-field"><p class="k">Modificado</p><p class="v">${esc(fecha(f.modificado))}</p></div>
-            <div class="detail-field"><p class="k">Ruta original</p><p class="v mono">${esc(f.ruta || "Sin dato")}</p></div>
-            <div class="detail-field"><p class="k">Proyectos</p><p class="v">${esc(f.proyectos || f.n_o_proyectos || "Sin dato")}</p></div>
+            <div class="detail-field"><p class="k">Formato</p><p class="v">${esc(normalizarFormato(v.formato))}</p></div>
+            <div class="detail-field"><p class="k">Confiabilidad</p><p class="v">${esc(v.confiabilidad || "Sin dato")}</p></div>
+            <div class="detail-field"><p class="k">Periodo</p><p class="v">${esc(v.periodo || "Sin dato")}</p></div>
+            <div class="detail-field"><p class="k">Modificado</p><p class="v">${esc(fecha(v.modificado))}</p></div>
+            <div class="detail-field"><p class="k">Ruta original</p><p class="v mono">${esc(v.ruta || "Sin dato")}</p></div>
+            <div class="detail-field"><p class="k">Proyectos</p><p class="v">${esc(v.proyectos || v.n_o_proyectos || "Sin dato")}</p></div>
           </div>
-          <div class="detail-field"><p class="k">Qué aporta</p><p class="v">${esc(cortar(f.que_aporta, 500))}</p></div>
-          ${f.notas ? `<div class="detail-field"><p class="k">Notas</p><p class="v">${esc(cortar(f.notas, 400))}</p></div>` : ""}
-          <p class="hint">Datos personales: ${esc(f.datos_personales || "Sin dato")} · Uso interno: ${esc(f.uso_interno || "Sin dato")}. Los menores solo se reportan como totales (Ley 172-13).</p>
+          <div class="detail-field"><p class="k">Qué aporta</p><p class="v">${esc(cortar(v.que_aporta, 500))}</p></div>
+          ${v.notas ? `<div class="detail-field"><p class="k">Notas</p><p class="v">${esc(cortar(v.notas, 400))}</p></div>` : ""}
+          <p class="hint">Datos personales: ${esc(v.datos_personales || "Sin dato")} · Uso interno: ${esc(v.uso_interno || "Sin dato")}. Los menores solo se reportan como totales (Ley 172-13).</p>
         </div>
         <footer><button class="btn btn-ghost btn-sm" data-close>Cerrar</button>
           <button class="btn btn-sm" id="fuente-mapa">${icon("trazabilidad")}Ver en el mapa</button></footer>`);
       $("#fuente-mapa")?.addEventListener("click", () => {
         closeModal();
-        renderTrazabilidad({ filtros: { proyecto: "", responsable: "", categoria: "Fuente documental", estado: "", q: cortar(f.archivo_o_fuente, 24) } });
+        renderTrazabilidad({ filtros: { proyecto: "", responsable: "", categoria: "Fuente documental", estado: "", q: cortar(v.archivo_o_fuente, 24) } });
       });
-    }));
+      return;
+    }
+    openModal(`
+      <header><h3>${f ? "Editar fuente" : "Nueva fuente"}</h3><button class="x" data-close aria-label="Cerrar">×</button></header>
+      <div class="body fuente-form">
+        ${field("archivo_o_fuente", "Nombre del archivo o fuente")}
+        <div class="two-col">${field("formato", "Formato")}${field("periodo", "Periodo")}</div>
+        ${field("ruta", "Ruta original")}
+        <div class="two-col">${field("n_o_proyectos", "N.º de proyectos (01 · 02)")}${field("confiabilidad", "Confiabilidad")}</div>
+        ${field("proyectos", "Proyectos a los que sirve", `<textarea id="fuente-proyectos" rows="2">${esc(v.proyectos ?? "")}</textarea>`)}
+        ${field("que_aporta", "Qué aporta", `<textarea id="fuente-que_aporta" rows="3">${esc(v.que_aporta ?? "")}</textarea>`)}
+        <div class="two-col">${field("datos_personales", "Datos personales")}${field("uso_interno", "Uso interno")}</div>
+        <div class="two-col">${field("modificado", "Modificado")}${field("tamano_kb", "Tamaño (KB)")}</div>
+        ${field("legible_en_este_levantamiento", "Legible en este levantamiento")}
+        ${field("notas", "Notas", `<textarea id="fuente-notas" rows="3">${esc(v.notas ?? "")}</textarea>`)}
+        <p class="hint">Los menores solo se publican como totales agregados (Ley 172-13).</p>
+      </div>
+      <footer>
+        ${f ? `<button class="btn btn-ghost" id="borrar-fuente">Eliminar</button>` : "<span></span>"}
+        <div class="right"><button class="btn btn-ghost" data-close>Cancelar</button>
+        <button class="btn" id="guardar-fuente">${f ? "Guardar cambios" : "Crear fuente"}</button></div>
+      </footer>`);
+    $("#guardar-fuente").addEventListener("click", async () => {
+      const body = {};
+      ["archivo_o_fuente", "formato", "periodo", "ruta", "n_o_proyectos", "confiabilidad", "proyectos",
+        "que_aporta", "datos_personales", "uso_interno", "modificado", "tamano_kb",
+        "legible_en_este_levantamiento", "notas"].forEach((k) => {
+        const el = document.getElementById("fuente-" + k);
+        if (el) body[k] = el.value;
+      });
+      if (!String(body.archivo_o_fuente || "").trim()) return toast("El nombre de la fuente es obligatorio", "bad");
+      try {
+        if (f) await api("/api/fuentes/" + encodeURIComponent(f.id), { method: "PATCH", body: JSON.stringify(body) });
+        else await api("/api/fuentes", { method: "POST", body: JSON.stringify(body) });
+        closeModal();
+        toast(f ? "Fuente actualizada" : "Fuente creada", "ok");
+        renderFuentes();
+      } catch (err) { denial(err); }
+    });
+    if (f) $("#borrar-fuente")?.addEventListener("click", async () => {
+      if (!window.confirm(`¿Eliminar la fuente «${v.archivo_o_fuente}»? Esta acción queda en auditoría.`)) return;
+      try {
+        await api("/api/fuentes/" + encodeURIComponent(f.id), { method: "DELETE" });
+        closeModal();
+        toast("Fuente eliminada", "ok");
+        renderFuentes();
+      } catch (err) { denial(err); }
+    });
   }
 
   // ---------------------------------------------------------------- asistente
@@ -3147,6 +3606,7 @@
     const responsables = [...new Set(campos.map((c) => c.responsable).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
     const estados = [...new Set(campos.map((c) => c.estado).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
     state.diccionario = campos;
+    state.diccionarioBase = base;
 
     view.innerHTML = `
       <section class="sect-h">
@@ -3225,32 +3685,70 @@
       <td>${chipEstado(c.estado)}</td>
       <td>${esc(c.cambio)}</td>
       <td>${esc(cortar(c.que_cambia_y_por_que, 160))}</td>
-      <td><button class="btn btn-ghost btn-sm" type="button" data-campo-detalle="${esc(c.id)}">Ver detalle</button></td>
+      <td><button class="btn btn-ghost btn-sm" type="button" data-campo-detalle="${esc(c.id)}">${esAdmin() && c.editable ? "Editar" : "Ver detalle"}</button></td>
     </tr>`).join("");
   }
 
   function modalCampoDiccionario(id) {
     const c = (state.diccionario || []).find((x) => x.id === id);
     if (!c) return;
-    openModal(`
-      <header><h3>${esc(c.id)} · ${esc(c.campo)}</h3><button class="x" data-close aria-label="Cerrar">×</button></header>
-      <div class="body diccionario-modal">
-        <p>${esc(c.definicion)}</p>
-        <div class="detalle-grid">
-          <div><span>Tipo</span><strong>${esc(c.tipo)}</strong></div>
-          <div><span>Valores válidos</span><strong>${esc(c.valores_validos || "—")}</strong></div>
-          <div><span>Obligatorio</span><strong>${esc(c.obligatorio)}</strong></div>
-          <div><span>Fuente</span><strong>${esc(c.fuente || "—")}</strong></div>
-          <div><span>Responsable</span><strong>${esc(c.responsable)}</strong></div>
-          <div><span>Sensible</span><strong>${esc(c.sensible)}</strong></div>
-          <div><span>Equivalente en Business Central</span><strong>${esc(c.equivalente_en_business_central || "—")}</strong></div>
-          <div><span>Ejemplo</span><strong>${esc(c.ejemplo || "—")}</strong></div>
-          <div><span>Estado</span><strong>${esc(c.estado)}</strong></div>
-          <div><span>Cambio</span><strong>${esc(c.cambio)}</strong></div>
+    const editable = esAdmin() && c.editable && c.base;
+    if (!editable) {
+      openModal(`
+        <header><h3>${esc(c.id)} · ${esc(c.campo)}</h3><button class="x" data-close aria-label="Cerrar">×</button></header>
+        <div class="body diccionario-modal">
+          <p>${esc(c.definicion)}</p>
+          <div class="detalle-grid">
+            <div><span>Tipo</span><strong>${esc(c.tipo)}</strong></div>
+            <div><span>Valores válidos</span><strong>${esc(c.valores_validos || "—")}</strong></div>
+            <div><span>Obligatorio</span><strong>${esc(c.obligatorio)}</strong></div>
+            <div><span>Fuente</span><strong>${esc(c.fuente || "—")}</strong></div>
+            <div><span>Responsable</span><strong>${esc(c.responsable)}</strong></div>
+            <div><span>Sensible</span><strong>${esc(c.sensible)}</strong></div>
+            <div><span>Equivalente en Business Central</span><strong>${esc(c.equivalente_en_business_central || "—")}</strong></div>
+            <div><span>Ejemplo</span><strong>${esc(c.ejemplo || "—")}</strong></div>
+            <div><span>Estado</span><strong>${esc(c.estado)}</strong></div>
+            <div><span>Cambio</span><strong>${esc(c.cambio)}</strong></div>
+          </div>
+          <div class="field"><label>Qué cambia y por qué</label><textarea rows="4" readonly>${esc(c.que_cambia_y_por_que || "—")}</textarea></div>
+          <p class="hint">${c.editable ? "Este campo base se puede editar desde el perfil Administrador." : "Este campo amplía el entregable y se consulta en modo lectura."}</p>
         </div>
-        <div class="field"><label>Qué cambia y por qué</label><textarea rows="4" readonly>${esc(c.que_cambia_y_por_que || "—")}</textarea></div>
+        <footer><button class="btn btn-sm" data-close>Entendido</button></footer>`);
+      return;
+    }
+    const b = c.base;
+    const input = (k, label, extra = "") => `<div class="field"><label for="dic-${k}">${esc(label)}</label>${extra || `<input id="dic-${k}" value="${esc(b[k] ?? "")}">`}</div>`;
+    openModal(`
+      <header><h3>Editar ${esc(c.id)} · ${esc(c.campo)}</h3><button class="x" data-close aria-label="Cerrar">×</button></header>
+      <div class="body diccionario-form">
+        ${input("campo", "Nombre del campo")}
+        ${input("definicion", "Definición", `<textarea id="dic-definicion" rows="3">${esc(b.definicion ?? "")}</textarea>`)}
+        <div class="two-col">${input("tipo", "Tipo")}${input("obligatorio", "Obligatorio")}</div>
+        ${input("valores_validos", "Valores válidos", `<textarea id="dic-valores_validos" rows="2">${esc(b.valores_validos ?? "")}</textarea>`)}
+        <div class="two-col">${input("fuente", "Fuente")}${input("responsable", "Responsable")}</div>
+        <div class="two-col">${input("sensible", "Sensible")}${input("estado", "Estado")}</div>
+        <div class="two-col">${input("equivalente_en_business_central", "Equivalente en Business Central")}${input("cambio", "Cambio")}</div>
+        ${input("ejemplo", "Ejemplo")}
+        ${input("que_cambia_y_por_que_lo_que_se_vio_en_los_17_proyectos", "Qué cambia y por qué", `<textarea id="dic-que_cambia_y_por_que_lo_que_se_vio_en_los_17_proyectos" rows="4">${esc(b.que_cambia_y_por_que_lo_que_se_vio_en_los_17_proyectos ?? "")}</textarea>`)}
+        <p class="hint">Los cambios se guardan en la tabla base del diccionario y quedan en auditoría.</p>
       </div>
-      <footer><button class="btn btn-sm" data-close>Entendido</button></footer>`);
+      <footer><button class="btn btn-ghost" data-close>Cancelar</button>
+        <button class="btn" id="guardar-diccionario">Guardar cambios</button></footer>`);
+    $("#guardar-diccionario").addEventListener("click", async () => {
+      const body = {};
+      ["campo", "definicion", "tipo", "obligatorio", "valores_validos", "fuente", "responsable", "sensible",
+        "estado", "equivalente_en_business_central", "cambio", "ejemplo",
+        "que_cambia_y_por_que_lo_que_se_vio_en_los_17_proyectos"].forEach((k) => {
+        const el = document.getElementById("dic-" + k);
+        if (el) body[k] = el.value;
+      });
+      try {
+        await api("/api/diccionario/" + encodeURIComponent(c.id), { method: "PATCH", body: JSON.stringify(body) });
+        closeModal();
+        toast("Diccionario actualizado", "ok");
+        renderDiccionario();
+      } catch (err) { denial(err); }
+    });
   }
 
   // ---------------------------------------------------------------- usuarios
@@ -3285,7 +3783,8 @@
                   </select>
                 </td>
                 <td>${u.activo ? `<span class="chip chip-ok">Activo</span>` : `<span class="chip chip-mute">Inactivo</span>`}</td>
-                <td class="num"><button class="btn btn-ghost btn-sm" data-activo="${u.id}" data-valor="${u.activo ? 0 : 1}">${u.activo ? "Desactivar" : "Activar"}</button></td>
+                <td class="num"><button class="btn btn-ghost btn-sm" data-activo="${u.id}" data-valor="${u.activo ? 0 : 1}">${u.activo ? "Desactivar" : "Activar"}</button>
+                  ${u.id !== state.user.id ? `<button class="btn btn-ghost btn-sm" data-eliminar-user="${u.id}" data-nombre="${esc(u.nombre)}">Eliminar</button>` : ""}</td>
               </tr>`).join("")}
           </tbody>
         </table>
@@ -3302,6 +3801,14 @@
       try {
         await api("/api/usuarios/" + b.dataset.activo, { method: "PATCH", body: JSON.stringify({ activo: Number(b.dataset.valor) }) });
         toast("Usuario actualizado", "ok");
+        renderUsuarios();
+      } catch (err) { denial(err); }
+    }));
+    $$("[data-eliminar-user]").forEach((b) => b.addEventListener("click", async () => {
+      if (!window.confirm(`¿Eliminar el usuario «${b.dataset.nombre}»? La acción queda en auditoría.`)) return;
+      try {
+        await api("/api/usuarios/" + b.dataset.eliminarUser, { method: "DELETE" });
+        toast("Usuario eliminado", "ok");
         renderUsuarios();
       } catch (err) { denial(err); }
     }));
@@ -3343,6 +3850,301 @@
   }
 
   // ---------------------------------------------------------------- modales de alta
+  function renderManual() {
+    view.innerHTML = `
+      <div class="sect-h">
+        <div>
+          <h2>Manual de uso</h2>
+          <p class="hint" style="margin-top:6px">Guía rápida para registrar información, revisar calidad y entender lo que muestra la plataforma.</p>
+        </div>
+      </div>
+
+      <div class="manual-grid">
+        <section class="panel manual-card">
+          <h3>Cómo registrar un proyecto</h3>
+          <ol class="manual-list">
+            <li>Entra a <strong>Registrar</strong> desde el menú lateral.</li>
+            <li>Completa nombre, línea, año de inicio, financiador y dueño de datos.</li>
+            <li>Usa <strong>Previsualizar</strong> para revisar código previsto, avisos e incoherencias antes de guardar.</li>
+            <li>Si vas a cargar varios, usa la pestaña <strong>Carga masiva</strong> y pega una fila por proyecto.</li>
+            <li>Al guardar, el proyecto queda creado con ficha F01–F22 en estado «Sin dato» para completar.</li>
+          </ol>
+        </section>
+
+        <section class="panel manual-card">
+          <h3>Qué significa la calidad del dato</h3>
+          <div class="manual-defs">
+            <div><span class="chip chip-ok">Verificado</span><p>Hay evidencia revisada. Debe tener valor y fuente clara. Solo Administrador o Editor pueden marcarlo como verificado.</p></div>
+            <div><span class="chip chip-warn">Estimado</span><p>Hay un valor útil, pero todavía no está confirmado con respaldo final.</p></div>
+            <div><span class="chip chip-bad">Sin dato</span><p>No hay información cargada o no se puede sustentar. El sistema también muestra el responsable a quien preguntar.</p></div>
+          </div>
+        </section>
+
+        <section class="panel manual-card">
+          <h3>Reglas importantes</h3>
+          <ul class="manual-list">
+            <li><strong>Sin dato</strong> nunca se rellena con suposiciones: se deja visible el vacío y su responsable.</li>
+            <li><strong>Menores de edad:</strong> solo se reportan totales agregados. No se publican listas nominales (Ley 172-13).</li>
+            <li><strong>Capex:</strong> todo proyecto debe tener financiador o patrocinador identificado.</li>
+            <li><strong>Origen:</strong> si un número viene del entregable o de una fuente operativa, la pantalla debe indicar su procedencia.</li>
+            <li><strong>Auditoría:</strong> crear, editar o borrar deja rastro de quién lo hizo y cuándo.</li>
+          </ul>
+        </section>
+
+        <section class="panel manual-card">
+          <h3>Qué hace cada módulo</h3>
+          <div class="manual-defs">
+            <div><strong>Cartera / Ficha</strong><p>Ver proyectos, abrir la ficha de 22 campos, revisar datos, vacíos, discrepancias, fuentes e historial.</p></div>
+            <div><strong>Indicadores</strong><p>Ver fórmula, línea base, meta y dueño. El administrador puede crear, editar o borrar indicadores y ver qué datos se verían afectados.</p></div>
+            <div><strong>Fuentes</strong><p>Catálogo documental con ruta, periodo, confiabilidad y uso. El administrador puede mantenerlo.</p></div>
+            <div><strong>Calidad</strong><p>Muestra vacíos y discrepancias. Los roles con permiso pueden resolver o reabrir hallazgos.</p></div>
+            <div><strong>Seguimiento</strong><p>Agenda operativa: quién debe responder, qué falta y estado de cada pendiente.</p></div>
+            <div><strong>Interpretar</strong><p>Lecturas guiadas para decidir: resumen, semáforo, prioridades, fuentes y evolución.</p></div>
+            <div><strong>Trazabilidad</strong><p>Mapa fuente → captura → ficha → proyecto → validación → indicador → informe/decisión.</p></div>
+            <div><strong>Informes</strong><p>Vista previa y descarga de Excel o PowerPoint con los datos visibles del sistema.</p></div>
+          </div>
+        </section>
+
+        <section class="panel manual-card">
+          <h3>Roles</h3>
+          <div class="manual-defs">
+            <div><strong>Administrador</strong><p>Acceso completo: usuarios, diccionario, indicadores, fuentes, datos, proyectos y configuración.</p></div>
+            <div><strong>Editor</strong><p>Puede editar campos y marcar datos como verificados.</p></div>
+            <div><strong>Registrador</strong><p>Puede crear proyectos y cargar información, sin marcar verificado ni administrar usuarios.</p></div>
+            <div><strong>Solo lectura</strong><p>Puede consultar, filtrar y exportar sin modificar datos.</p></div>
+          </div>
+        </section>
+
+        <section class="panel manual-card">
+          <h3>Glosario rápido</h3>
+          <div class="manual-defs">
+            <div><strong>Cobertura</strong><p>Porcentaje de campos de la ficha que tienen dato (verificado o estimado).</p></div>
+            <div><strong>Confianza</strong><p>Nivel de respaldo del dato: verificado, estimado o sin dato.</p></div>
+            <div><strong>Linaje / trazabilidad</strong><p>Ruta que muestra de dónde salió un dato y en qué pantallas o indicadores impacta.</p></div>
+            <div><strong>Discrepancia</strong><p>Dos fuentes dan valores distintos para el mismo dato.</p></div>
+            <div><strong>Vacío</strong><p>Falta un dato necesario; debe tener responsable y prioridad.</p></div>
+          </div>
+        </section>
+      </div>`;
+  }
+
+  async function renderRegistrar() {
+    view.innerHTML = `
+      <div class="sect-h">
+        <div>
+          <h2>Registrar proyectos</h2>
+          <p class="hint" style="margin-top:6px">Carga uno o varios proyectos. Antes de guardar verás una previsualización con código previsto, avisos e incoherencias.</p>
+        </div>
+        <div class="right">
+          <button class="btn btn-ghost btn-sm ${state.registro.modo === "uno" ? "activo" : ""}" id="modo-uno">Un proyecto</button>
+          <button class="btn btn-ghost btn-sm ${state.registro.modo === "lote" ? "activo" : ""}" id="modo-lote">Carga masiva</button>
+        </div>
+      </div>
+
+      <div class="registro-layout">
+        <section class="panel registro-form">
+          <div id="registro-formulario"></div>
+        </section>
+        <section class="panel registro-preview">
+          <div class="chart-head"><h3>Previsualización</h3><span class="cuenta" id="prev-cuenta">Sin datos</span></div>
+          <p class="hint">Así se enviaría la información. Nada se guarda hasta que confirmes.</p>
+          <div id="registro-preview-body"><div class="cargando">Completa el formulario y pulsa “Previsualizar”.</div></div>
+        </section>
+      </div>`;
+
+    const renderForm = () => {
+      const cont = $("#registro-formulario");
+      if (state.registro.modo === "lote") {
+        cont.innerHTML = `
+          <h3>Carga masiva</h3>
+          <p class="hint" style="margin:6px 0 12px">Una línea por proyecto. Formato: <code>Nombre | Línea | Año | Tipo | Financiador | Dueño | Territorio | Resumen</code>. La línea puede ser Capex Proyectos, EduCapex o Capex Eventos.</p>
+          <div class="field"><label for="lote-texto">Proyectos</label>
+            <textarea id="lote-texto" rows="10" placeholder="Ejemplo de Innovación | Capex Proyectos | 2026 | Proyecto | BID | Ana Pérez | Santo Domingo | Resumen breve"></textarea>
+          </div>
+          <div class="field"><label for="lote-csv">O pega CSV (con encabezados nombre,linea,anio_inicio,tipo,financiador,dueno,territorio,resumen)</label>
+            <textarea id="lote-csv" rows="6" placeholder="nombre,linea,anio_inicio,tipo,financiador,dueno,territorio,resumen"></textarea>
+          </div>
+          <div class="registro-actions">
+            <button class="btn btn-ghost" id="cargar-ejemplo-lote">Cargar ejemplo</button>
+            <button class="btn btn-ghost" id="preview-lote">Previsualizar lote</button>
+            <button class="btn" id="guardar-lote">Registrar lote</button>
+          </div>`;
+        $("#cargar-ejemplo-lote").addEventListener("click", () => {
+          $("#lote-texto").value = "Proyecto de ejemplo A | Capex Proyectos | 2026 | Proyecto | Financiador por definir | Dueño por definir | Santo Domingo | Resumen pendiente\nProyecto de ejemplo B | EduCapex | 2026 | Formación | Financiador por definir | Dueño por definir | Santiago | Resumen pendiente";
+        });
+        $("#preview-lote").addEventListener("click", () => previsualizarRegistro(leerLote()));
+        $("#guardar-lote").addEventListener("click", () => guardarLote(leerLote()));
+      } else {
+        cont.innerHTML = `
+          <h3>Nuevo proyecto</h3>
+          <p class="hint" style="margin:6px 0 12px">El sistema asignará el código automáticamente y creará la ficha con los 22 campos en «Sin dato».</p>
+          <div class="field"><label for="rp-nombre">Nombre del proyecto</label><input id="rp-nombre" placeholder="Nombre completo"></div>
+          <div class="two-col">
+            <div class="field"><label for="rp-linea">Línea</label>
+              <select id="rp-linea"><option>Capex Proyectos</option><option>EduCapex</option><option>Capex Eventos</option></select>
+            </div>
+            <div class="field"><label for="rp-anio">Año de inicio</label><input id="rp-anio" type="number" value="${new Date().getFullYear()}"></div>
+          </div>
+          <div class="two-col">
+            <div class="field"><label for="rp-tipo">Tipo</label><input id="rp-tipo" placeholder="Proyecto, Formación, Evento…"></div>
+            <div class="field"><label for="rp-financiador">Financiador / patrocinador</label><input id="rp-financiador" placeholder="Obligatorio para Capex"></div>
+          </div>
+          <div class="two-col">
+            <div class="field"><label for="rp-dueno">Dueño de datos</label><input id="rp-dueno" placeholder="Quién responde por la información"></div>
+            <div class="field"><label for="rp-territorio">Territorio / sede</label><input id="rp-territorio"></div>
+          </div>
+          <div class="field"><label for="rp-resumen">Resumen inicial</label><textarea id="rp-resumen" rows="3" placeholder="Qué busca el proyecto y cuál es su alcance inicial"></textarea></div>
+          <div class="registro-actions">
+            <button class="btn btn-ghost" id="preview-uno">Previsualizar</button>
+            <button class="btn" id="guardar-uno">Registrar proyecto</button>
+          </div>`;
+        $("#preview-uno").addEventListener("click", () => previsualizarRegistro([leerUno()]));
+        $("#guardar-uno").addEventListener("click", () => guardarUno(leerUno()));
+      }
+    };
+
+    const leerUno = () => ({
+      nombre: $("#rp-nombre").value, linea: $("#rp-linea").value, anio_inicio: $("#rp-anio").value,
+      tipo: $("#rp-tipo").value, financiador: $("#rp-financiador").value, dueno: $("#rp-dueno").value,
+      territorio: $("#rp-territorio").value, resumen: $("#rp-resumen").value,
+    });
+
+    const parseCSVLine = (line) => {
+      const out = []; let cur = ""; let q = false;
+      for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        if (q) { if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; }
+        else if (c === '"') q = true;
+        else if (c === ",") { out.push(cur.trim()); cur = ""; }
+        else cur += c;
+      }
+      out.push(cur.trim());
+      return out;
+    };
+
+    const leerLote = () => {
+      const csv = $("#lote-csv").value.trim();
+      if (csv) {
+        const lines = csv.split(/\r?\n/).filter((l) => l.trim());
+        const headers = parseCSVLine(lines[0]).map((h) => h.toLowerCase().trim());
+        return lines.slice(1).map((line) => {
+          const cols = parseCSVLine(line);
+          const obj = {};
+          headers.forEach((h, i) => { obj[h] = cols[i] || ""; });
+          return {
+            nombre: obj.nombre || obj.nombre_del_proyecto || obj.proyecto || "",
+            linea: obj.linea || "Capex Proyectos",
+            anio_inicio: obj.anio_inicio || obj.anio || new Date().getFullYear(),
+            tipo: obj.tipo || obj.tipo_de_proyecto || "Proyecto",
+            financiador: obj.financiador || obj.financiador_o_patrocinador || "",
+            dueno: obj.dueno || obj.preguntar_a_dueno_de_datos || "",
+            territorio: obj.territorio || obj.territorio_o_sede || "",
+            resumen: obj.resumen || obj.resumen_al_corte || "",
+          };
+        }).filter((p) => p.nombre);
+      }
+      return $("#lote-texto").value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((line) => {
+        const [nombre, linea, anio_inicio, tipo, financiador, dueno, territorio, ...rest] = line.split("|").map((x) => x.trim());
+        return { nombre: nombre || "", linea: linea || "Capex Proyectos", anio_inicio: anio_inicio || new Date().getFullYear(), tipo: tipo || "Proyecto", financiador: financiador || "", dueno: dueno || "", territorio: territorio || "", resumen: rest.join(" | ") };
+      });
+    };
+
+    const previsualizarRegistro = async (proyectos) => {
+      const body = $("#registro-preview-body");
+      body.innerHTML = `<div class="cargando">Revisando datos…</div>`;
+      try {
+        const r = await api("/api/proyectos/preview", { method: "POST", body: JSON.stringify({ proyectos }) });
+        state.registro.preview = r;
+        $("#prev-cuenta").textContent = `${r.total} fila(s) · ${r.conAvisos} con avisos`;
+        body.innerHTML = `
+          <div class="tabla-wrap"><table>
+            <thead><tr><th>#</th><th>Proyecto</th><th>Código previsto</th><th>Línea</th><th>Financiador</th><th>Dueño</th><th>Avisos</th></tr></thead>
+            <tbody>${r.filas.map((f) => `<tr>
+              <td class="mono">${f.fila}</td>
+              <td><strong>${esc(f.nombre || "Sin nombre")}</strong></td>
+              <td class="mono">${esc(f.codigoPrevisto)}</td>
+              <td>${esc(f.linea)}</td>
+              <td>${esc(f.financiador)}</td>
+              <td>${esc(f.dueno)}</td>
+              <td>${f.avisos.length ? `<span class="chip chip-warn">${f.avisos.length} aviso(s)</span><div class="sub">${esc(f.avisos.join(" "))}</div>` : `<span class="chip chip-ok">Listo</span>`}</td>
+            </tr>`).join("") || `<tr><td colspan="7"><div class="cargando">No hay filas para previsualizar.</div></td></tr>`}</tbody>
+          </table></div>
+          <p class="hint" style="margin-top:10px">La previsualización no guarda nada. Revisa avisos antes de confirmar.</p>`;
+      } catch (err) { body.innerHTML = `<div class="vacio">${esc(err.message)}</div>`; }
+    };
+
+    const guardarUno = async (proyecto) => {
+      try {
+        const r = await api("/api/proyectos", { method: "POST", body: JSON.stringify(proyecto) });
+        toast(`Proyecto creado: ${r.codigo}`, "ok");
+        const proyectos = await api("/api/proyectos");
+        state.proyectosMap = Object.fromEntries((proyectos.proyectos || []).map((x) => [x.codigo, x.nombre]));
+        location.hash = "#/ficha/" + encodeURIComponent(r.codigo);
+      } catch (err) { denial(err); }
+    };
+
+    const guardarLote = async (proyectos) => {
+      if (!proyectos.length) return toast("No hay proyectos para registrar.", "bad");
+      if (!window.confirm(`¿Registrar ${proyectos.length} proyecto(s)? Se crearán con ficha base en “Sin dato”.`)) return;
+      try {
+        const r = await api("/api/proyectos/lote", { method: "POST", body: JSON.stringify({ proyectos }) });
+        toast(`${r.total} proyecto(s) registrados`, "ok");
+        const p = await api("/api/proyectos");
+        state.proyectosMap = Object.fromEntries((p.proyectos || []).map((x) => [x.codigo, x.nombre]));
+        location.hash = "#/cartera";
+      } catch (err) { denial(err); }
+    };
+
+    $("#modo-uno").addEventListener("click", () => { state.registro.modo = "uno"; renderRegistrar(); });
+    $("#modo-lote").addEventListener("click", () => { state.registro.modo = "lote"; renderRegistrar(); });
+    renderForm();
+  }
+
+  function modalEditarProyecto(p) {
+    openModal(`
+      <header><h3>Editar proyecto</h3><button class="x" data-close aria-label="Cerrar">×</button></header>
+      <div class="body">
+        <p class="hint" style="margin-bottom:12px">${esc(etiquetaProyecto(p.codigo_del_proyecto, p.nombre_del_proyecto))}. Los cambios quedan en auditoría.</p>
+        <div class="two-col">
+          <div class="field"><label for="ep-nombre">Nombre</label><input id="ep-nombre" value="${esc(p.nombre_del_proyecto || "")}"></div>
+          <div class="field"><label for="ep-linea">Línea</label>
+            <select id="ep-linea"><option ${p.linea==="Capex Proyectos"?"selected":""}>Capex Proyectos</option><option ${p.linea==="EduCapex"?"selected":""}>EduCapex</option><option ${p.linea==="Capex Eventos"?"selected":""}>Capex Eventos</option></select>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="field"><label for="ep-estado">Estado</label><input id="ep-estado" value="${esc(p.estado || "")}"></div>
+          <div class="field"><label for="ep-tipo">Tipo</label><input id="ep-tipo" value="${esc(p.tipo_de_proyecto || "")}"></div>
+        </div>
+        <div class="two-col">
+          <div class="field"><label for="ep-inicio">Fecha de inicio</label><input id="ep-inicio" value="${esc(p.fecha_de_inicio || "")}"></div>
+          <div class="field"><label for="ep-cierre">Fecha de cierre</label><input id="ep-cierre" value="${esc(p.fecha_de_cierre || "")}"></div>
+        </div>
+        <div class="two-col">
+          <div class="field"><label for="ep-financiador">Financiador / patrocinador</label><input id="ep-financiador" value="${esc(p.financiador_o_patrocinador || "")}"></div>
+          <div class="field"><label for="ep-dueno">Dueño de datos</label><input id="ep-dueno" value="${esc(p.preguntar_a_dueno_de_datos || "")}"></div>
+        </div>
+        <div class="field"><label for="ep-responsable">Responsable en Capex</label><input id="ep-responsable" value="${esc(p.responsable_en_capex || "")}"></div>
+        <div class="field"><label for="ep-resumen">Resumen al corte</label><textarea id="ep-resumen" rows="3">${esc(p.resumen_al_corte || "")}</textarea></div>
+      </div>
+      <footer><button class="btn btn-ghost" data-close>Cancelar</button><button class="btn" id="guardar-proyecto">Guardar cambios</button></footer>`);
+    $("#guardar-proyecto").addEventListener("click", async () => {
+      const body = {
+        nombre_del_proyecto: $("#ep-nombre").value, linea: $("#ep-linea").value, estado: $("#ep-estado").value,
+        tipo_de_proyecto: $("#ep-tipo").value, fecha_de_inicio: $("#ep-inicio").value, fecha_de_cierre: $("#ep-cierre").value,
+        financiador_o_patrocinador: $("#ep-financiador").value, preguntar_a_dueno_de_datos: $("#ep-dueno").value,
+        responsable_en_capex: $("#ep-responsable").value, resumen_al_corte: $("#ep-resumen").value,
+      };
+      try {
+        await api("/api/proyectos/" + encodeURIComponent(p.codigo_del_proyecto), { method: "PATCH", body: JSON.stringify(body) });
+        closeModal();
+        toast("Proyecto actualizado", "ok");
+        const proyectos = await api("/api/proyectos");
+        state.proyectosMap = Object.fromEntries((proyectos.proyectos || []).map((x) => [x.codigo, x.nombre]));
+        renderFicha(p.codigo_del_proyecto);
+      } catch (err) { denial(err); }
+    });
+  }
+
   function modalNuevoProyecto() {
     openModal(`
       <header><h3>Nuevo proyecto</h3><button class="x" data-close aria-label="Cerrar">×</button></header>

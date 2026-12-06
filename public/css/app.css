@@ -768,3 +768,54 @@ tbody a{color:var(--fg);font-weight:600}
   .pendiente-meta,.oportunidad-metricas{grid-template-columns:1fr 1fr}
   .estrategia-cierre{align-items:flex-start}
 }
+/* --- mejoras mapa de linaje --- */
+.lineage-canvas{cursor:grab;overflow:auto;max-height:72vh;min-height:520px;background:linear-gradient(180deg,#fbfcff,#f5f7fc)}
+.lineage-canvas.dragging{cursor:grabbing;user-select:none}
+.lineage-inner{min-width:1280px;padding:20px 20px 28px;position:relative}
+.lineage-cols{gap:18px}
+.ln-node{box-shadow:0 1px 2px rgba(11,31,77,.06)}
+.ln-node:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,71,171,.10)}
+.ln-node.path{outline:2px solid rgba(0,71,171,.18);background:#F7FAFF}
+.ln-node.dim{opacity:.28}
+.link{fill:none;stroke:#6B8FC7}
+.link.active{stroke:#0047AB;filter:drop-shadow(0 0 2px rgba(0,71,171,.25))}
+.link.dim{stroke:#AFC2E8}
+.link-hit{pointer-events:stroke}
+
+/* --- admin / formularios --- */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field textarea,.field select,.field input{width:100%}
+.tabla-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);background:#fff}
+.btn-ghost.activo,.btn.activo{background:#E8F0FE;color:var(--cobalto);border-color:#B9D0F5}
+.impacto-panel{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#F8FAFD}
+.impacto-proyectos{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.detalle-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.detalle-grid>div{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#FBFCFE}
+.detalle-grid span{display:block;font-size:10px;color:var(--fg3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.detalle-grid strong{font-size:12.5px;font-weight:500;color:var(--fg);word-break:break-word}
+
+/* --- manual --- */
+.manual-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.manual-card{padding:20px}
+.manual-card h3{font-size:15px;font-weight:700;margin-bottom:10px;color:var(--marino)}
+.manual-list{margin:0;padding-left:18px;color:var(--fg2);font-size:13px;line-height:1.7}
+.manual-list li+li{margin-top:8px}
+.manual-defs{display:flex;flex-direction:column;gap:10px}
+.manual-defs>div{padding:10px 0;border-bottom:1px solid var(--line)}
+.manual-defs>div:last-child{border-bottom:none;padding-bottom:0}
+.manual-defs p{margin-top:4px;font-size:12.5px;color:var(--fg2);line-height:1.6}
+.manual-defs strong{font-size:13px;color:var(--fg)}
+
+/* --- registro / carga masiva --- */
+.registro-layout{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:14px;align-items:start}
+.registro-form,.registro-preview{padding:20px}
+.registro-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.registro-preview .tabla-wrap{margin-top:12px}
+
+/* --- filtros interpretar --- */
+.filtros-interpretar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;padding:14px 16px;margin-bottom:12px}
+.filtros-interpretar .filtro{min-width:160px;flex:1}
+.filtros-interpretar .filtro-acciones{flex:0 0 auto;min-width:auto}
+
+@media(max-width:1100px){.registro-layout{grid-template-columns:1fr}.manual-grid{grid-template-columns:1fr}}
+@media(max-width:700px){.two-col,.detalle-grid{grid-template-columns:1fr}.filtros-interpretar .filtro{min-width:100%}}

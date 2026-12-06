@@ -351,6 +351,9 @@ export function decisionesPorProyecto(proyectos, vacios, discrepancias, camposFa
 export function informeCompleto() {
   const cobertura = coberturaGlobal();
   const proyectos = coberturaPorProyecto();
+  const proyectosDetalle = db.prepare(`SELECT n_o, codigo_del_proyecto AS codigo, nombre_del_proyecto AS nombre, linea, estado,
+    fecha_de_inicio, fecha_de_cierre, financiador_o_patrocinador AS financiador, preguntar_a_dueno_de_datos AS dueno
+    FROM proyectos ORDER BY CAST(n_o AS INTEGER)`).all();
   const vacios = db.prepare(`SELECT v.id, p.codigo_del_proyecto AS codigo, v.n_o, v.proyecto, v.que_falta, v.preguntar_a, v.prioridad, v.estado
     FROM vacios v LEFT JOIN proyectos p ON p.n_o = v.n_o
     ORDER BY CASE v.prioridad WHEN 'Alta' THEN 0 WHEN 'Media' THEN 1 ELSE 2 END, CAST(v.n_o AS INTEGER), v.id`).all();
@@ -362,6 +365,9 @@ export function informeCompleto() {
   // La ficha operativa sigue usando los 22 campos base de la base de datos.
   const diccionario = diccionarioV1();
   const diccionarioBase = db.prepare("SELECT * FROM diccionario ORDER BY id").all();
+  const datosRegistrados = db.prepare(`SELECT d.id, d.n_o, p.codigo_del_proyecto AS codigo, p.nombre_del_proyecto AS proyecto,
+    p.linea, p.financiador_o_patrocinador AS financiador, d.componente, d.dato, d.valor, d.unidad, d.periodo, d.fuente, d.confianza, d.ruta
+    FROM datos d LEFT JOIN proyectos p ON p.n_o = d.n_o ORDER BY CAST(d.n_o AS INTEGER), d.id`).all();
   const camposFaltantesData = camposFaltantes();
   const estrategia = decisionesEstrategicas();
 
@@ -409,6 +415,8 @@ export function informeCompleto() {
     fuentes,
     diccionario,
     diccionarioBase,
+    proyectosDetalle,
+    datosRegistrados,
   };
 }
 
