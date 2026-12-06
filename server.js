@@ -20,7 +20,7 @@ const PORT = Number(process.env.PORT || 3000);
 const app = express();
 app.set("trust proxy", 1);
 app.disable("x-powered-by");
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "8mb" }));
 
 // En HTTPS (hosting) la cookie viaja con Secure; en local se omite para que
 // siga funcionando por http://127.0.0.1.
@@ -275,16 +275,242 @@ function crearProyecto(b, user) {
   return { codigo, n_o };
 }
 
+function normalizarClave(s) {
+  return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+}
+function detectarColumna(headers, opciones) {
+  const norm = headers.map((h) => ({ raw: h, n: normalizarClave(h) }));
+  for (const op of opciones) {
+    const hit = norm.find((h) => h.n === op || h.n.includes(op));
+    if (hit) return hit.raw;
+  }
+  return null;
+}
+function parseCSVTexto(texto) {
+  const rows = [];
+  let row = [], field = "", quoted = false;
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i], next = texto[i + 1];
+    if (quoted) {
+      if (c === '"' && next === '"') { field += '"'; i++; }
+      else if (c === '"') quoted = false;
+      else field += c;
+    } else {
+      if (c === '"') quoted = true;
+      else if (c === ",") { row.push(field); field = ""; }
+      else if (c === "\t") { row.push(field); field = ""; }
+      else if (c === "\n") { row.push(field); rows.push(row); row = []; field = ""; }
+      else if (c === "\r") { }
+      else field += c;
+    }
+  }
+  if (field.length || row.length) { row.push(field); rows.push(row); }
+  return rows.filter((r) => r.some((v) => String(v).trim() !== ""));
+}
+function filasAObjetos(rows) {
+  if (!rows.length) return [];
+  const headers = rows[0].map((h) => String(h || "").trim());
+  return rows.slice(1).map((r) => Object.fromEntries(headers.map((h, i) => [h, String(r[i] ?? "").trim()])));
+}
+function extraerProyectosDeObjetos(objetos) {
+  if (!objetos.length) return [];
+  const headers = Object.keys(objetos[0]);
+  const mapa = {
+    nombre: detectarColumna(headers, ["nombre del proyecto", "nombre proyecto", "nombre", "proyecto", "project name", "titulo"]),
+    linea: detectarColumna(headers, ["linea", "línea", "categoria", "categoría", "programa"]),
+    anio_inicio: detectarColumna(headers, ["ano inicio", "año inicio", "anio inicio", "inicio", "ano", "año", "year"]),
+    tipo: detectarColumna(headers, ["tipo de proyecto", "tipo", "clase"]),
+    financiador: detectarColumna(headers, ["financiador o patrocinador", "financiador", "patrocinador", "empresa duena", "empresa dueña", "donante"]),
+    dueno: detectarColumna(headers, ["dueno de datos", "dueño de datos", "dueno", "dueño", "responsable", "owner"]),
+    territorio: detectarColumna(headers, ["territorio", "sede", "ubicacion", "ubicación"]),
+    resumen: detectarColumna(headers, ["resumen", "descripcion", "descripción", "alcance", "objetivo"]),
+    estado: detectarColumna(headers, ["estado"]),
+    fecha_inicio: detectarColumna(headers, ["fecha de inicio", "fecha inicio"]),
+    fecha_cierre: detectarColumna(headers, ["fecha de cierre", "fecha cierre"]),
+  };
+  return objetos.map((o) => ({
+    nombre: o[mapa.nombre] || "",
+    linea: o[mapa.linea] || "Capex Proyectos",
+    anio_inicio: o[mapa.anio_inicio] || new Date().getFullYear(),
+    tipo: o[mapa.tipo] || "Proyecto",
+    financiador: o[mapa.financiador] || "",
+    dueno: o[mapa.dueno] || "",
+    territorio: o[mapa.territorio] || "",
+    resumen: o[mapa.resumen] || "",
+    estado: o[mapa.estado] || "",
+    fecha_de_inicio: o[mapa.fecha_inicio] || "",
+    fecha_de_cierre: o[mapa.fecha_cierre] || "",
+    _origenCampos: headers.length,
+  })).filter((p) => String(p.nombre).trim() || String(p.resumen).trim() || String(p.financiador).trim());
+}
+function extraerProyectosDeTextoLibre(texto) {
+  const lineas = String(texto || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  // formato "Nombre | linea | año | tipo | financiador | dueño | territorio | resumen"
+  const conPipe = lineas.filter((l) => l.includes("|"));
+  if (conPipe.length) {
+    return conPipe.map((line) => {
+      const [nombre, linea, anio_inicio, tipo, financiador, dueno, territorio, ...rest] = line.split("|").map((x) => x.trim());
+      return { nombre: nombre || "", linea: linea || "Capex Proyectos", anio_inicio: anio_inicio || new Date().getFullYear(), tipo: tipo || "Proyecto", financiador: financiador || "", dueno: dueno || "", territorio: territorio || "", resumen: rest.join(" | ") };
+    }).filter((p) => p.nombre && normalizarClave(p.nombre) !== "nombre");
+  }
+  // párrafos/listas: cada línea que parezca nombre de proyecto
+  return lineas
+    .filter((l) => !/^[-*#\d.\s]+$/.test(l) && l.length >= 3)
+    .filter((l) => !/^(nombre|proyecto|linea|año|financiador|dueño|resumen)\s*[|,\t]/i.test(l))
+    .map((l) => ({ nombre: l.replace(/^[-*\d.)\s]+/, "").trim(), linea: "Capex Proyectos", anio_inicio: new Date().getFullYear(), tipo: "Proyecto", financiador: "", dueno: "", territorio: "", resumen: "" }))
+    .filter((p) => p.nombre.length >= 3);
+}
+function correrPython(args, timeout = 60000) {
+  return new Promise((resolve, reject) => {
+    execFile(process.env.PYTHON || "python", args, { cwd: __dirname, windowsHide: true, maxBuffer: 16 * 1024 * 1024, timeout }, (err, stdout, stderr) => {
+      if (err) return reject(new Error(String(stderr || stdout || err.message).trim()));
+      resolve(stdout);
+    });
+  });
+}
+
+async function parseArchivoImportado({ nombre, contenidoBase64, texto }) {
+  const lower = String(nombre || "").toLowerCase();
+  if (texto && String(texto).trim()) {
+    const t = String(texto).trim();
+    const primera = t.split(/\r?\n/)[0] || "";
+    if (primera.includes(",") || primera.includes("\t") || primera.includes(";")) {
+      const sep = primera.includes("\t") ? "\t" : ",";
+      const rows = parseCSVTexto(t.replace(/;/g, sep === "\t" ? "\t" : ","));
+      if (rows.length > 1) return { proyectos: extraerProyectosDeObjetos(filasAObjetos(rows)), formato: "csv" };
+    }
+    return { proyectos: extraerProyectosDeTextoLibre(t), formato: "texto" };
+  }
+  if (!contenidoBase64) return { proyectos: [], formato: "desconocido" };
+  const buf = Buffer.from(contenidoBase64, "base64");
+  if (lower.endsWith(".csv") || lower.endsWith(".tsv") || lower.endsWith(".txt")) {
+    const t = buf.toString("utf8");
+    const sep = lower.endsWith(".tsv") ? "\t" : ",";
+    const rows = parseCSVTexto(t.replace(/;/g, sep));
+    if (rows.length > 1) return { proyectos: extraerProyectosDeObjetos(filasAObjetos(rows)), formato: "csv" };
+    return { proyectos: extraerProyectosDeTextoLibre(t), formato: "texto" };
+  }
+  if (lower.endsWith(".xlsx") || lower.endsWith(".xlsm")) {
+    const tmp = path.join(os.tmpdir(), `capex-import-${Date.now()}.xlsx`);
+    fs.writeFileSync(tmp, buf);
+    try {
+      const py = `
+import json, sys
+from openpyxl import load_workbook
+wb = load_workbook(sys.argv[1], data_only=True)
+ws = wb.active
+rows = []
+for row in ws.iter_rows(values_only=True):
+    rows.append([("" if v is None else str(v)).strip() for v in row])
+print(json.dumps(rows))
+`;
+      const out = await correrPython(["-c", py, tmp], 60000);
+      const rows = JSON.parse(out || "[]");
+      return { proyectos: extraerProyectosDeObjetos(filasAObjetos(rows)), formato: "xlsx" };
+    } catch (err) {
+      const msg = String(err?.message || err);
+      if (/No module named 'openpyxl'|openpyxl/i.test(msg)) throw new Error("No se pudo leer el Excel porque falta el componente de lectura. Prueba guardarlo como CSV o pega el texto.");
+      throw new Error("No se pudo leer el Excel. Revisa que el archivo tenga una tabla con nombres de proyecto.");
+    } finally {
+      try { fs.unlinkSync(tmp); } catch {}
+    }
+  }
+  if (lower.endsWith(".docx")) {
+    const tmp = path.join(os.tmpdir(), `capex-import-${Date.now()}.docx`);
+    fs.writeFileSync(tmp, buf);
+    try {
+      const py = `
+import json, sys, zipfile
+from xml.etree import ElementTree as ET
+with zipfile.ZipFile(sys.argv[1]) as z:
+    xml = z.read('word/document.xml')
+root = ET.fromstring(xml)
+parts = []
+for p in root.iter('{http://schemas.openxmlformats.org/wordprocessingml/2006/main}p'):
+    texts = [t.text or '' for t in p.iter('{http://schemas.openxmlformats.org/wordprocessingml/2006/main}t')]
+    line = ''.join(texts).strip()
+    if line: parts.append(line)
+print(json.dumps(parts))
+`;
+      const out = await correrPython(["-c", py, tmp], 60000);
+      const lineas = JSON.parse(out || "[]");
+      return { proyectos: extraerProyectosDeTextoLibre(lineas.join("\n")), formato: "docx" };
+    } catch (err) {
+      throw new Error("No se pudo leer el documento Word. Prueba guardarlo como .docx o pega el texto.");
+    } finally {
+      try { fs.unlinkSync(tmp); } catch {}
+    }
+  }
+  if (lower.endsWith(".doc")) {
+    throw new Error("Los archivos .doc antiguos no se pueden leer directamente. Guarda el documento como .docx o pega el contenido.");
+  }
+  const t = buf.toString("utf8");
+  return { proyectos: extraerProyectosDeTextoLibre(t), formato: "texto" };
+}
+
+app.post("/api/proyectos/importar-preview", requireAuth("crear_proyecto"), async (req, res) => {
+  try {
+    const { nombre, contenidoBase64, texto } = req.body || {};
+    const { proyectos, formato } = await parseArchivoImportado({ nombre, contenidoBase64, texto });
+    const actuales = db.prepare("SELECT nombre_del_proyecto, codigo_del_proyecto, financiador_o_patrocinador, preguntar_a_dueno_de_datos FROM proyectos").all();
+    const nombresActuales = actuales.map((p) => p.nombre_del_proyecto);
+    const filas = [];
+    const preguntas = [];
+    for (let i = 0; i < proyectos.length; i++) {
+      const b = proyectos[i];
+      const v = validarProyecto(b, [...nombresActuales, ...filas.map((f) => f.nombre)]);
+      const avisos = [...v.avisos];
+      const preguntasFila = [];
+      if (!String(b.financiador || "").trim()) preguntasFila.push("¿Quién es el financiador o patrocinador?");
+      if (!String(b.dueno || "").trim()) preguntasFila.push("¿Quién será el dueño de datos responsable?");
+      if (!String(b.tipo || "").trim() || b.tipo === "Proyecto") preguntasFila.push("¿El tipo de proyecto es correcto o debe ajustarse?");
+      if (!String(b.territorio || "").trim()) preguntasFila.push("¿En qué territorio o sede se ejecutará?");
+      if (!String(b.resumen || "").trim()) preguntasFila.push("¿Cuál es el resumen u objetivo inicial?");
+      if (!/^(Capex Proyectos|EduCapex|Capex Eventos)$/i.test(String(b.linea || ""))) avisos.push(`La línea "${b.linea || "vacía"}" no coincide con las líneas conocidas; se usará Capex Proyectos.`);
+      filas.push({
+        fila: i + 1,
+        nombre: v.nombre,
+        codigoPrevisto: `${String(b.linea).toLowerCase().includes("edu") ? "EDU" : String(b.linea).toLowerCase().includes("evento") ? "EVT" : "PRY"}-${v.anio}-NNN`,
+        linea: /^(Capex Proyectos|EduCapex|Capex Eventos)$/i.test(String(b.linea || "")) ? b.linea : "Capex Proyectos",
+        anio_inicio: v.anio,
+        tipo: b.tipo || "Proyecto",
+        financiador: b.financiador || "",
+        dueno: b.dueno || "",
+        territorio: b.territorio || "",
+        resumen: b.resumen || "",
+        avisos,
+        preguntas: preguntasFila,
+      });
+      preguntasFila.forEach((p) => preguntas.push({ fila: i + 1, proyecto: v.nombre || `Fila ${i + 1}`, pregunta: p }));
+    }
+    res.json({
+      formato,
+      total: filas.length,
+      conAvisos: filas.filter((f) => f.avisos.length).length,
+      conPreguntas: filas.filter((f) => f.preguntas.length).length,
+      filas,
+      preguntas: preguntas.slice(0, 40),
+      camposDetectados: filas.length ? ["nombre", "linea", "anio_inicio", "tipo", "financiador", "dueno", "territorio", "resumen"] : [],
+    });
+  } catch (err) {
+    res.status(400).json({ error: err?.message || "No se pudo leer el archivo." });
+  }
+});
+
 app.post("/api/proyectos/preview", requireAuth("crear_proyecto"), (req, res) => {
   const actuales = db.prepare("SELECT nombre_del_proyecto FROM proyectos").all().map((p) => p.nombre_del_proyecto);
   const lista = Array.isArray(req.body?.proyectos) ? req.body.proyectos : [req.body || {}];
   const filas = lista.map((b, i) => {
     const v = validarProyecto(b, actuales);
     actuales.push(v.nombre);
+    const preguntas = [];
+    if (!String(b.financiador || "").trim()) preguntas.push("¿Quién es el financiador o patrocinador?");
+    if (!String(b.dueno || "").trim()) preguntas.push("¿Quién será el dueño de datos responsable?");
+    if (!String(b.resumen || "").trim()) preguntas.push("¿Cuál es el resumen u objetivo inicial?");
     return { fila: i + 1, nombre: v.nombre, codigoPrevisto: `${v.linea === "EduCapex" ? "EDU" : v.linea === "Capex Eventos" ? "EVT" : "PRY"}-${v.anio}-NNN`,
-      linea: v.linea, anio: v.anio, financiador: b.financiador || "Sin dato", dueno: b.dueno || "Sin dato", avisos: v.avisos };
+      linea: v.linea, anio_inicio: v.anio, tipo: b.tipo || "Proyecto", financiador: b.financiador || "Sin dato", dueno: b.dueno || "Sin dato", territorio: b.territorio || "", resumen: b.resumen || "", avisos: v.avisos, preguntas };
   });
-  res.json({ filas, total: filas.length, conAvisos: filas.filter((f) => f.avisos.length).length });
+  res.json({ filas, total: filas.length, conAvisos: filas.filter((f) => f.avisos.length).length, conPreguntas: filas.filter((f) => f.preguntas.length).length, preguntas: filas.flatMap((f) => f.preguntas.map((p) => ({ fila: f.fila, proyecto: f.nombre || `Fila ${f.fila}`, pregunta: p }))).slice(0, 40) });
 });
 
 app.post("/api/proyectos/lote", requireAuth("crear_proyecto"), (req, res) => {

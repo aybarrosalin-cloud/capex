@@ -3933,11 +3933,12 @@
       <div class="sect-h">
         <div>
           <h2>Registrar proyectos</h2>
-          <p class="hint" style="margin-top:6px">Carga uno o varios proyectos. Antes de guardar verás una previsualización con código previsto, avisos e incoherencias.</p>
+          <p class="hint" style="margin-top:6px">Puedes cargar uno o varios proyectos. Si subes un archivo o pegas texto, el sistema organiza los datos, detecta incoherencias y te hace preguntas antes de guardar.</p>
         </div>
         <div class="right">
           <button class="btn btn-ghost btn-sm ${state.registro.modo === "uno" ? "activo" : ""}" id="modo-uno">Un proyecto</button>
           <button class="btn btn-ghost btn-sm ${state.registro.modo === "lote" ? "activo" : ""}" id="modo-lote">Carga masiva</button>
+          <button class="btn btn-ghost btn-sm ${state.registro.modo === "archivo" ? "activo" : ""}" id="modo-archivo">Desde archivo</button>
         </div>
       </div>
 
@@ -3954,7 +3955,24 @@
 
     const renderForm = () => {
       const cont = $("#registro-formulario");
-      if (state.registro.modo === "lote") {
+      if (state.registro.modo === "archivo") {
+        cont.innerHTML = `
+          <h3>Cargar desde archivo o texto</h3>
+          <p class="hint" style="margin:6px 0 12px">Sube un Excel (.xlsx), CSV o Word (.docx), o pega el texto. El sistema intentará detectar los proyectos, completar lo que pueda y señalar lo que falte.</p>
+          <div class="field"><label for="import-archivo">Archivo</label><input id="import-archivo" type="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt,.docx"></div>
+          <div class="field"><label for="import-texto">O pega aquí la información</label>
+            <textarea id="import-texto" rows="9" placeholder="Ejemplo:
+Nombre | Línea | Año | Tipo | Financiador | Dueño | Territorio | Resumen
+Proyecto A | Capex Proyectos | 2026 | Proyecto | BID | Ana Pérez | Santo Domingo | Resumen breve"></textarea>
+          </div>
+          <div class="registro-actions">
+            <button class="btn btn-ghost" id="analizar-archivo">Analizar archivo o texto</button>
+            <button class="btn" id="guardar-archivo">Registrar proyectos detectados</button>
+          </div>
+          <p class="hint" style="margin-top:10px">Consejo: si el archivo trae columnas como “Nombre del proyecto”, “Línea”, “Financiador”, “Dueño de datos” o “Resumen”, la detección será más precisa.</p>`;
+        $("#analizar-archivo").addEventListener("click", analizarArchivo);
+        $("#guardar-archivo").addEventListener("click", guardarDetectados);
+      } else if (state.registro.modo === "lote") {
         cont.innerHTML = `
           <h3>Carga masiva</h3>
           <p class="hint" style="margin:6px 0 12px">Una línea por proyecto. Formato: <code>Nombre | Línea | Año | Tipo | Financiador | Dueño | Territorio | Resumen</code>. La línea puede ser Capex Proyectos, EduCapex o Capex Eventos.</p>
@@ -4049,28 +4067,67 @@
       });
     };
 
+    const pintarPreview = (r) => {
+      state.registro.preview = r;
+      const formato = r.formato ? ` · ${esc(r.formato.toUpperCase())}` : "";
+      $("#prev-cuenta").textContent = `${r.total} fila(s) · ${r.conAvisos || 0} con avisos · ${r.conPreguntas || 0} con preguntas${formato}`;
+      const preguntas = (r.preguntas || []).slice(0, 12);
+      $("#registro-preview-body").innerHTML = `
+        ${r.total ? `<p class="hint" style="margin-bottom:10px">Se detectaron <strong>${r.total}</strong> proyecto(s). Revisa nombres, línea, financiador y dueño antes de guardarlos.</p>` : ""}
+        ${preguntas.length ? `<div class="import-preguntas"><strong>Antes de guardar, confirma esto</strong><p class="hint" style="margin:6px 0 8px">El sistema detectó datos faltantes o ambiguos. Puedes completar los campos después en la ficha, pero es mejor confirmarlos ahora.</p><ul>${preguntas.map((p) => `<li><span class="mono">${esc(p.proyecto)}</span>: ${esc(p.pregunta)}</li>`).join("")}</ul></div>` : (r.total ? `<div class="import-ok"><span class="chip chip-ok">Sin preguntas pendientes</span> <span class="hint">Los datos mínimos se ven completos. Revisa la tabla antes de guardar.</span></div>` : "")}
+        <div class="tabla-wrap"><table>
+          <thead><tr><th>#</th><th>Proyecto detectado</th><th>Código previsto</th><th>Línea</th><th>Financiador</th><th>Dueño</th><th>Revisión</th></tr></thead>
+          <tbody>${(r.filas || []).map((f) => `<tr>
+            <td class="mono">${f.fila}</td>
+            <td><strong>${esc(f.nombre || "Sin nombre")}</strong><div class="sub">${esc(f.resumen || "")}</div></td>
+            <td class="mono">${esc(f.codigoPrevisto || "—")}</td>
+            <td>${esc(f.linea || "")}</td>
+            <td>${esc(f.financiador || "Sin dato")}</td>
+            <td>${esc(f.dueno || "Sin dato")}</td>
+            <td>${(f.avisos || []).length ? `<span class="chip chip-warn">${f.avisos.length} aviso(s)</span><div class="sub">${esc(f.avisos.join(" "))}</div>` : `<span class="chip chip-ok">Listo</span>`}${(f.preguntas || []).length ? `<div class="sub" style="margin-top:6px"><strong>Preguntar:</strong> ${esc(f.preguntas.join(" "))}</div>` : ""}</td>
+          </tr>`).join("") || `<tr><td colspan="7"><div class="cargando">No se detectaron proyectos. Prueba con columnas claras o una fila por proyecto.</div></td></tr>`}</tbody>
+        </table></div>
+        <p class="hint" style="margin-top:10px">La previsualización no guarda nada. Revisa avisos y preguntas antes de confirmar.</p>`;
+    };
+
     const previsualizarRegistro = async (proyectos) => {
       const body = $("#registro-preview-body");
       body.innerHTML = `<div class="cargando">Revisando datos…</div>`;
       try {
         const r = await api("/api/proyectos/preview", { method: "POST", body: JSON.stringify({ proyectos }) });
-        state.registro.preview = r;
-        $("#prev-cuenta").textContent = `${r.total} fila(s) · ${r.conAvisos} con avisos`;
-        body.innerHTML = `
-          <div class="tabla-wrap"><table>
-            <thead><tr><th>#</th><th>Proyecto</th><th>Código previsto</th><th>Línea</th><th>Financiador</th><th>Dueño</th><th>Avisos</th></tr></thead>
-            <tbody>${r.filas.map((f) => `<tr>
-              <td class="mono">${f.fila}</td>
-              <td><strong>${esc(f.nombre || "Sin nombre")}</strong></td>
-              <td class="mono">${esc(f.codigoPrevisto)}</td>
-              <td>${esc(f.linea)}</td>
-              <td>${esc(f.financiador)}</td>
-              <td>${esc(f.dueno)}</td>
-              <td>${f.avisos.length ? `<span class="chip chip-warn">${f.avisos.length} aviso(s)</span><div class="sub">${esc(f.avisos.join(" "))}</div>` : `<span class="chip chip-ok">Listo</span>`}</td>
-            </tr>`).join("") || `<tr><td colspan="7"><div class="cargando">No hay filas para previsualizar.</div></td></tr>`}</tbody>
-          </table></div>
-          <p class="hint" style="margin-top:10px">La previsualización no guarda nada. Revisa avisos antes de confirmar.</p>`;
+        pintarPreview(r);
       } catch (err) { body.innerHTML = `<div class="vacio">${esc(err.message)}</div>`; }
+    };
+
+    const analizarArchivo = async () => {
+      const file = $("#import-archivo").files?.[0];
+      const texto = $("#import-texto").value.trim();
+      if (!file && !texto) return toast("Sube un archivo o pega texto para analizar.", "bad");
+      const body = $("#registro-preview-body");
+      body.innerHTML = `<div class="cargando">Analizando archivo…</div>`;
+      try {
+        let payload = { texto, nombre: file?.name || "texto pegado" };
+        if (file) {
+          const base64 = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+            reader.onerror = () => reject(new Error("No se pudo leer el archivo."));
+            reader.readAsDataURL(file);
+          });
+          payload.contenidoBase64 = base64;
+          payload.nombre = file.name;
+        }
+        const r = await api("/api/proyectos/importar-preview", { method: "POST", body: JSON.stringify(payload) });
+        pintarPreview(r);
+        if (!r.total) toast("No se detectaron proyectos. Revisa el formato o pega una lista.", "bad");
+      } catch (err) { body.innerHTML = `<div class="vacio">${esc(err.message)}</div>`; }
+    };
+
+    const guardarDetectados = async () => {
+      const filas = state.registro.preview?.filas || [];
+      if (!filas.length) return toast("Primero analiza el archivo o texto.", "bad");
+      const proyectos = filas.map((f) => ({ nombre: f.nombre, linea: f.linea, anio_inicio: f.anio_inicio, tipo: f.tipo, financiador: f.financiador, dueno: f.dueno, territorio: f.territorio, resumen: f.resumen }));
+      await guardarLote(proyectos);
     };
 
     const guardarUno = async (proyecto) => {
@@ -4085,7 +4142,8 @@
 
     const guardarLote = async (proyectos) => {
       if (!proyectos.length) return toast("No hay proyectos para registrar.", "bad");
-      if (!window.confirm(`¿Registrar ${proyectos.length} proyecto(s)? Se crearán con ficha base en “Sin dato”.`)) return;
+      const aviso = state.registro.preview?.conAvisos ? ` Hay ${state.registro.preview.conAvisos} fila(s) con avisos.` : "";
+      if (!window.confirm(`¿Registrar ${proyectos.length} proyecto(s)?${aviso} Se crearán con ficha base en “Sin dato”.`)) return;
       try {
         const r = await api("/api/proyectos/lote", { method: "POST", body: JSON.stringify({ proyectos }) });
         toast(`${r.total} proyecto(s) registrados`, "ok");
@@ -4097,6 +4155,7 @@
 
     $("#modo-uno").addEventListener("click", () => { state.registro.modo = "uno"; renderRegistrar(); });
     $("#modo-lote").addEventListener("click", () => { state.registro.modo = "lote"; renderRegistrar(); });
+    $("#modo-archivo").addEventListener("click", () => { state.registro.modo = "archivo"; renderRegistrar(); });
     renderForm();
   }
 
